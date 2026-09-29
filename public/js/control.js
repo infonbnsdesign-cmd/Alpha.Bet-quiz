@@ -117,6 +117,8 @@ document.addEventListener('DOMContentLoaded', () => {
 
     let currentGameState = null;
     let competitionCode = null;
+    let previousStudentId = null;
+    let wasScoreboardVisible = false;
 
     // Extract competition code from URL path: /control/ABC123
     function extractCompetitionCode() {
@@ -140,10 +142,24 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Handle State Updates
     socket.on('state_update', (state) => {
+        const currentStudentId = state.currentStudentId;
+        const isScoreboardVisible = state.isScoreboardVisible;
+
+        // Detect student auto-advance after scoreboard dismissal
+        if (wasScoreboardVisible && !isScoreboardVisible && previousStudentId && currentStudentId !== previousStudentId) {
+            const nextStudent = state.students?.find(s => s.id === currentStudentId);
+            if (nextStudent) {
+                showToast(`➡️ Next student: ${nextStudent.name}`, 'success');
+            }
+        }
+
+        previousStudentId = currentStudentId;
+        wasScoreboardVisible = isScoreboardVisible;
+
         currentGameState = state;
         renderDashboard(state);
         renderActiveQuestion(state);
-        if (state.isScoreboardVisible) {
+        if (isScoreboardVisible) {
             openScoreboard();
         }
     });
@@ -681,7 +697,6 @@ document.addEventListener('DOMContentLoaded', () => {
         dismissScoreboardBtnEl.addEventListener('click', () => {
             socket.emit('teacher_dismiss_scoreboard');
             scoreboardModalEl.classList.remove('active');
-            showToast('Scoreboard dismissed', 'info');
         });
     }
 

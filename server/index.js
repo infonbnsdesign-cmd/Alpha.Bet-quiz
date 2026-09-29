@@ -9,6 +9,14 @@ const multer = require('multer');
 const competitionManager = require('./competitionManager');
 const wordsLoader = require('./wordsLoader');
 
+process.on('uncaughtException', (err) => {
+    console.error('[CRITICAL] Uncaught Exception:', err);
+});
+
+process.on('unhandledRejection', (reason, promise) => {
+    console.error('[CRITICAL] Unhandled Rejection at:', promise, 'reason:', reason);
+});
+
 const app = express();
 app.use(cors());
 app.use(express.json());

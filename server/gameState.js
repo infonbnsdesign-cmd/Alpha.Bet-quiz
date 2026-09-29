@@ -280,8 +280,24 @@ class GameState {
         // Reset current student's questionsCompleted for next turn
         const student = this.state.students.find(s => s.id === this.state.currentStudentId);
         if (student) student.questionsCompleted = 0;
+        
+        // Auto-advance to next student
+        this.advanceToNextStudent();
+        
         this.saveState();
-        return { success: true };
+        return { success: true, nextStudent: this.state.currentStudentId };
+    }
+
+    // Helper: Advance to the next student in the list
+    advanceToNextStudent() {
+        const students = this.state.students;
+        if (students.length <= 1) return;
+        
+        const currentIndex = students.findIndex(s => s.id === this.state.currentStudentId);
+        if (currentIndex === -1) return;
+        
+        const nextIndex = (currentIndex + 1) % students.length;
+        this.state.currentStudentId = students[nextIndex].id;
     }
 
     // 8. TEACHER ONLY: Show scoreboard manually
