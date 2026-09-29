@@ -305,7 +305,10 @@
 
                     <!-- 1. Word Upload Subpanel -->
                     <div id="uploadPanelWords" class="upload-subpanel">
-                        <div class="section-micro-label" style="margin-bottom: 0.3rem;">Excel File (.xlsx, .xls)</div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
+                            <span class="section-micro-label">Excel File (.xlsx, .xls)</span>
+                            <a href="/sample_word_bank.xlsx" download class="micro-helper-text" style="color: var(--primary-cyan); text-decoration: underline; font-weight: 700;">📥 Sample Template</a>
+                        </div>
                         <input type="file" id="excelFileInput" accept=".xlsx, .xls" class="custom-file-input" style="margin-bottom: 0.5rem;" />
                         <button id="uploadExcelBtn" class="btn btn-primary" style="width: 100%; padding: 0.55rem; font-size: 0.82rem; font-weight: 800;">
                             📤 Upload &amp; Refresh Grid
@@ -329,7 +332,10 @@
 
                     <!-- 3. Student Name List Subpanel -->
                     <div id="uploadPanelStudents" class="upload-subpanel" style="display: none;">
-                        <div class="section-micro-label" style="margin-bottom: 0.3rem;">Participant List (.xlsx, .xls, .csv)</div>
+                        <div style="display: flex; align-items: center; justify-content: space-between; margin-bottom: 0.3rem;">
+                            <span class="section-micro-label">Participant List (.xlsx, .xls, .csv)</span>
+                            <a href="/sample_students.xlsx" download class="micro-helper-text" style="color: var(--primary-cyan); text-decoration: underline; font-weight: 700;">📥 Sample Template</a>
+                        </div>
                         <input type="file" id="studentsExcelFileInput" accept=".xlsx, .xls, .csv" class="custom-file-input" style="margin-bottom: 0.5rem;" />
                         
                         <div style="background: rgba(0, 0, 0, 0.25); padding: 0.45rem 0.6rem; border-radius: 8px; border: 1px solid rgba(255, 255, 255, 0.08); display: flex; flex-direction: column; gap: 0.35rem; margin-bottom: 0.55rem;">
