@@ -406,9 +406,9 @@ function onBoxClick(idx) {
 }
 
 // ============================================================
-// AUDIO — Auto-play + Play Again
+// AUDIO — Auto-play + Play Again (with persistent offline cache support)
 // ============================================================
-function playWordAudio(word) {
+async function playWordAudio(word) {
     if (!word) return;
 
     if (STATE.currentAudio) {
@@ -423,7 +423,21 @@ function playWordAudio(word) {
     barsWrap.classList.add('audio-playing');
     statusText.textContent = 'Playing pronunciation...';
 
-    const audio = new Audio(`/api/audio-lookup/${encodeURIComponent(word)}`);
+    let resolvedSrc = `/api/audio-lookup/${encodeURIComponent(word)}`;
+    if (window.soundEngine && typeof window.soundEngine.resolveAudioUrl === 'function') {
+        resolvedSrc = await window.soundEngine.resolveAudioUrl(word);
+    } else if ('caches' in window) {
+        try {
+            const cache = await caches.open('alphabet-audio-cache-v1');
+            const match = await cache.match(resolvedSrc);
+            if (match) {
+                const blob = await match.blob();
+                resolvedSrc = URL.createObjectURL(blob);
+            }
+        } catch (e) {}
+    }
+
+    const audio = new Audio(resolvedSrc);
     audio.volume = 1.0;
     STATE.currentAudio = audio;
 
@@ -949,4 +963,117 @@ document.addEventListener('touchend',   unlockAudio, { once: false });
     updateGradeMemoryCard('all');
 })();
 
-console.log('[Classroom] Loaded with Grade Memory & Big Verdict Modal');
+// ============================================================
+// OFFLINE AUDIO MANAGER MODAL LOGIC (Android TV / Smart Board)
+// ============================================================
+async function updateOfflineAudioModalUI() {
+    const badge = document.getElementById('cacheBadgeStatus');
+    const countDisplay = document.getElementById('cacheCountDisplay');
+    const progressBar = document.getElementById('cacheProgressBar');
+    const detailText = document.getElementById('cacheDetailText');
+
+    if (!badge || !countDisplay) return;
+
+    if (!('caches' in window)) {
+        badge.textContent = 'NOT SUPPORTED';
+        badge.style.color = '#ef4444';
+        countDisplay.textContent = 'Cache API Unavailable';
+        return;
+    }
+
+    try {
+        const res = await fetch('/api/audio/list');
+        const data = await res.json();
+        const totalWords = data.count || 0;
+
+        const cache = await caches.open('alphabet-audio-cache-v1');
+        const keys = await cache.keys();
+        const cachedCount = keys.length;
+
+        countDisplay.textContent = `${cachedCount} / ${totalWords} Words Cached`;
+        const pct = totalWords > 0 ? Math.min(100, Math.round((cachedCount / totalWords) * 100)) : 0;
+        progressBar.style.width = `${pct}%`;
+
+        if (cachedCount >= totalWords && totalWords > 0) {
+            badge.textContent = '100% READY (OFFLINE)';
+            badge.style.color = '#4ade80';
+            badge.style.borderColor = '#4ade80';
+            detailText.textContent = 'All audio files are saved locally on this device. Instant 0ms playback ready!';
+        } else if (cachedCount > 0) {
+            badge.textContent = `${pct}% CACHED`;
+            badge.style.color = '#60a5fa';
+            detailText.textContent = `${cachedCount} files saved. Click below to download remaining files.`;
+        } else {
+            badge.textContent = 'NOT CACHED';
+            badge.style.color = '#fbbf24';
+            detailText.textContent = 'Click "Download All Audio" to save files to this device for zero-lag teaching.';
+        }
+    } catch (e) {
+        console.warn('Cache status error:', e);
+    }
+}
+
+const openOfflineAudioBtn = document.getElementById('openOfflineAudioBtn');
+const offlineAudioModal = document.getElementById('offlineAudioModal');
+const closeOfflineAudioBtn = document.getElementById('closeOfflineAudioBtn');
+const btnStartCachingAudio = document.getElementById('btnStartCachingAudio');
+const btnClearAudioCache = document.getElementById('btnClearAudioCache');
+
+if (openOfflineAudioBtn && offlineAudioModal) {
+    openOfflineAudioBtn.addEventListener('click', () => {
+        offlineAudioModal.classList.remove('hidden');
+        updateOfflineAudioModalUI();
+    });
+}
+if (closeOfflineAudioBtn && offlineAudioModal) {
+    closeOfflineAudioBtn.addEventListener('click', () => {
+        offlineAudioModal.classList.add('hidden');
+    });
+}
+if (offlineAudioModal) {
+    offlineAudioModal.addEventListener('click', (e) => {
+        if (e.target.id === 'offlineAudioModal') offlineAudioModal.classList.add('hidden');
+    });
+}
+if (btnStartCachingAudio) {
+    btnStartCachingAudio.addEventListener('click', async () => {
+        if (!window.soundEngine) return;
+        btnStartCachingAudio.disabled = true;
+        btnStartCachingAudio.textContent = '⏳ DOWNLOADING...';
+        
+        const progressBar = document.getElementById('cacheProgressBar');
+        const countDisplay = document.getElementById('cacheCountDisplay');
+        const detailText = document.getElementById('cacheDetailText');
+
+        await window.soundEngine.cacheAllAudio(
+            (current, total, word, percent) => {
+                countDisplay.textContent = `${current} / ${total} Words Cached`;
+                progressBar.style.width = `${percent}%`;
+                detailText.textContent = `Downloading: "${word}" (${percent}%)...`;
+            },
+            (total) => {
+                btnStartCachingAudio.disabled = false;
+                btnStartCachingAudio.textContent = '✅ CACHE COMPLETE';
+                updateOfflineAudioModalUI();
+                showToast(`Downloaded ${total} audio files locally!`, 'success');
+            },
+            (err) => {
+                btnStartCachingAudio.disabled = false;
+                btnStartCachingAudio.textContent = '⚡ RETRY DOWNLOAD';
+                showToast(err, 'danger');
+            }
+        );
+    });
+}
+if (btnClearAudioCache) {
+    btnClearAudioCache.addEventListener('click', async () => {
+        if (!confirm('Clear all cached audio from this device?')) return;
+        if (window.soundEngine) {
+            await window.soundEngine.clearAudioCache();
+            updateOfflineAudioModalUI();
+            showToast('Local audio cache cleared.', 'info');
+        }
+    });
+}
+
+console.log('[Classroom] Loaded with Grade Memory & Offline Audio Manager');

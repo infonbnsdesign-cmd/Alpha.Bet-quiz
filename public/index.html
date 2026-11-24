@@ -697,6 +697,9 @@
             <div class="app-title" style="letter-spacing: 0.05em;">ALPHA<span style="color: var(--theme-yellow);">.BET</span> 2026</div>
         </a>
         <div class="header-actions">
+            <button class="btn-helpdesk" onclick="openOfflineAudioModal()" style="border-color:rgba(59,130,246,0.5);background:linear-gradient(135deg,rgba(59,130,246,0.2),rgba(139,92,246,0.2));">
+                <span class="icon" style="color:#60a5fa;">📥</span> OFFLINE AUDIO
+            </button>
             <button class="btn-helpdesk" onclick="openHelpDesk()">
                 <span class="icon">❓</span> HELP DESK
             </button>
@@ -878,9 +881,44 @@
         </div>
     </div>
 
+    <!-- Offline Audio Modal -->
+    <div class="helpdesk-backdrop" id="offlineAudioModal">
+        <div class="helpdesk-modal" style="max-width: 580px;">
+            <div class="helpdesk-header">
+                <h2><span style="color:#60a5fa;">📥</span> OFFLINE AUDIO MANAGER</h2>
+                <button class="btn-close-modal" onclick="closeOfflineAudioModal()">✕</button>
+            </div>
+            <div style="padding: 2rem; display: flex; flex-direction: column; gap: 1.25rem;">
+                <div style="background: rgba(255, 255, 255, 0.03); border: 1px solid rgba(255, 255, 255, 0.08); padding: 1.5rem; border-radius: 16px;">
+                    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+                        <span style="font-size: 0.82rem; font-weight: 800; color: #94a3b8; letter-spacing: 0.1em; text-transform: uppercase;">LOCAL CACHE STATUS</span>
+                        <span id="cacheBadgeStatus" style="font-size: 0.8rem; font-weight: 900; padding: 0.25rem 0.75rem; border-radius: 999px; background: rgba(251, 191, 36, 0.15); border: 1px solid rgba(251, 191, 36, 0.4); color: #fbbf24;">CHECKING...</span>
+                    </div>
+                    <div style="font-size: 1.8rem; font-weight: 900; color: #ffffff; margin-bottom: 0.5rem;" id="cacheCountDisplay">0 / 0 Words Cached</div>
+                    <div style="width: 100%; height: 10px; background: rgba(255, 255, 255, 0.08); border-radius: 999px; overflow: hidden; margin-bottom: 0.85rem;">
+                        <div id="cacheProgressBar" style="width: 0%; height: 100%; background: linear-gradient(90deg, #3b82f6, #8b5cf6, #10b981); transition: width 0.2s ease;"></div>
+                    </div>
+                    <div id="cacheDetailText" style="font-size: 0.85rem; color: #94a3b8; line-height: 1.5;">
+                        Save all pronunciation audio files locally to this device (Android TV / laptop / tablet) so teaching and competitions run with 0ms buffering.
+                    </div>
+                </div>
+
+                <div style="display: flex; gap: 0.85rem;">
+                    <button type="button" class="btn-theme-blue" id="btnStartCachingAudio" style="flex: 2; padding: 1rem 1.25rem;">
+                        ⚡ DOWNLOAD ALL AUDIO
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btnClearAudioCache" style="flex: 1; padding: 1rem; font-weight: 800; border-radius: 14px; cursor: pointer;">
+                        🗑 Clear
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
+    <script src="/js/audio.js"></script>
     <script>
         // Load active competitions
         async function loadCompetitions() {
@@ -1042,6 +1080,104 @@
         // Close on backdrop click
         document.getElementById('helpDeskModal').addEventListener('click', (e) => {
             if (e.target.id === 'helpDeskModal') closeHelpDesk();
+        });
+
+        // Offline Audio Modal Logic
+        function openOfflineAudioModal() {
+            document.getElementById('offlineAudioModal').style.display = 'flex';
+            updateIndexOfflineAudioUI();
+        }
+
+        function closeOfflineAudioModal() {
+            document.getElementById('offlineAudioModal').style.display = 'none';
+        }
+
+        document.getElementById('offlineAudioModal').addEventListener('click', (e) => {
+            if (e.target.id === 'offlineAudioModal') closeOfflineAudioModal();
+        });
+
+        async function updateIndexOfflineAudioUI() {
+            const badge = document.getElementById('cacheBadgeStatus');
+            const countDisplay = document.getElementById('cacheCountDisplay');
+            const progressBar = document.getElementById('cacheProgressBar');
+            const detailText = document.getElementById('cacheDetailText');
+
+            if (!('caches' in window)) {
+                badge.textContent = 'NOT SUPPORTED';
+                badge.style.color = '#ef4444';
+                countDisplay.textContent = 'Cache API Unavailable';
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/audio/list');
+                const data = await res.json();
+                const totalWords = data.count || 0;
+
+                const cache = await caches.open('alphabet-audio-cache-v1');
+                const keys = await cache.keys();
+                const cachedCount = keys.length;
+
+                countDisplay.textContent = `${cachedCount} / ${totalWords} Words Cached`;
+                const pct = totalWords > 0 ? Math.min(100, Math.round((cachedCount / totalWords) * 100)) : 0;
+                progressBar.style.width = `${pct}%`;
+
+                if (cachedCount >= totalWords && totalWords > 0) {
+                    badge.textContent = '100% READY (OFFLINE)';
+                    badge.style.color = '#4ade80';
+                    badge.style.borderColor = '#4ade80';
+                    detailText.textContent = 'All audio files are saved locally on this device. Instant 0ms playback ready!';
+                } else if (cachedCount > 0) {
+                    badge.textContent = `${pct}% CACHED`;
+                    badge.style.color = '#60a5fa';
+                    detailText.textContent = `${cachedCount} files saved. Click below to download remaining files.`;
+                } else {
+                    badge.textContent = 'NOT CACHED';
+                    badge.style.color = '#fbbf24';
+                    detailText.textContent = 'Click "Download All Audio" to save files to this device for zero-lag teaching.';
+                }
+            } catch (e) {
+                console.warn('Cache status error:', e);
+            }
+        }
+
+        document.getElementById('btnStartCachingAudio').addEventListener('click', async () => {
+            if (!window.soundEngine) return;
+            const btn = document.getElementById('btnStartCachingAudio');
+            btn.disabled = true;
+            btn.textContent = '⏳ DOWNLOADING...';
+
+            const progressBar = document.getElementById('cacheProgressBar');
+            const countDisplay = document.getElementById('cacheCountDisplay');
+            const detailText = document.getElementById('cacheDetailText');
+
+            await window.soundEngine.cacheAllAudio(
+                (current, total, word, percent) => {
+                    countDisplay.textContent = `${current} / ${total} Words Cached`;
+                    progressBar.style.width = `${percent}%`;
+                    detailText.textContent = `Downloading: "${word}" (${percent}%)...`;
+                },
+                (total) => {
+                    btn.disabled = false;
+                    btn.textContent = '✅ CACHE COMPLETE';
+                    updateIndexOfflineAudioUI();
+                    showToast(`Downloaded ${total} audio files locally!`, 'success');
+                },
+                (err) => {
+                    btn.disabled = false;
+                    btn.textContent = '⚡ RETRY DOWNLOAD';
+                    showToast(err, 'danger');
+                }
+            );
+        });
+
+        document.getElementById('btnClearAudioCache').addEventListener('click', async () => {
+            if (!confirm('Clear all cached audio from this device?')) return;
+            if (window.soundEngine) {
+                await window.soundEngine.clearAudioCache();
+                updateIndexOfflineAudioUI();
+                showToast('Local audio cache cleared.', 'info');
+            }
         });
 
         // Load competitions on page load and refresh every 10s

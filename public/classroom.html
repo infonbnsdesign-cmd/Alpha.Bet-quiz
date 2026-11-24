@@ -174,6 +174,9 @@
                 <button class="sb-btn sb-btn-download" id="downloadScoresBtn">
                     📥 Download Scores
                 </button>
+                <button class="sb-btn" id="openOfflineAudioBtn" style="background:rgba(59,130,246,0.15);border:1px solid rgba(59,130,246,0.4);color:#60a5fa;">
+                    📥 Offline Audio
+                </button>
                 <button class="sb-btn sb-btn-setup" id="openSetupBtn">
                     ⚙ Settings
                 </button>
@@ -417,8 +420,45 @@
         </div>
     </div>
 
+    <!-- Offline Audio Manager Modal (Android TV / Smart Board) -->
+    <div class="scoreboard-overlay hidden" id="offlineAudioModal" style="z-index:1200;">
+        <div class="scoreboard-modal" style="max-width:560px;background:linear-gradient(145deg,#0d1428,#161230);border:1px solid rgba(139,92,246,0.4);border-radius:22px;padding:2rem;">
+            <div class="scoreboard-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:1rem;margin-bottom:1.5rem;">
+                <div class="scoreboard-title" style="font-size:1.3rem;font-weight:900;color:#fff;display:flex;align-items:center;gap:0.5rem;">
+                    <span style="color:#60a5fa;">📥</span> OFFLINE AUDIO MANAGER
+                </div>
+                <button type="button" class="btn btn-secondary" id="closeOfflineAudioBtn" style="padding:0.4rem 0.9rem;font-weight:700;">✕ Close</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:1.25rem;">
+                <div style="background:rgba(255,255,255,0.03);border:1px solid rgba(255,255,255,0.08);padding:1.25rem;border-radius:14px;">
+                    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:0.75rem;">
+                        <span style="font-size:0.85rem;font-weight:800;color:#94a3b8;letter-spacing:0.08em;text-transform:uppercase;">DEVICE STORAGE STATUS</span>
+                        <span id="cacheBadgeStatus" style="font-size:0.8rem;font-weight:900;padding:0.25rem 0.65rem;border-radius:999px;background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.4);color:#fbbf24;">CHECKING...</span>
+                    </div>
+                    <div style="font-size:1.6rem;font-weight:900;color:#fff;margin-bottom:0.5rem;" id="cacheCountDisplay">0 / 0 Words Cached</div>
+                    <div style="width:100%;height:10px;background:rgba(255,255,255,0.08);border-radius:999px;overflow:hidden;margin-bottom:0.75rem;">
+                        <div id="cacheProgressBar" style="width:0%;height:100%;background:linear-gradient(90deg,#3b82f6,#8b5cf6,#10b981);transition:width 0.2s ease;"></div>
+                    </div>
+                    <div id="cacheDetailText" style="font-size:0.82rem;color:#94a3b8;font-family:var(--font-mono);line-height:1.5;">
+                        Save all pronunciation audio files locally to this Android TV / smart board for instant, zero-lag playback without internet buffering.
+                    </div>
+                </div>
+
+                <div style="display:flex;gap:0.75rem;">
+                    <button type="button" class="btn btn-primary" id="btnStartCachingAudio" style="flex:2;padding:0.9rem 1.25rem;font-weight:900;font-size:0.95rem;background:linear-gradient(135deg,#2563eb,#7c3aed);border:none;border-radius:12px;color:#fff;cursor:pointer;">
+                        ⚡ DOWNLOAD ALL AUDIO LOCALLY
+                    </button>
+                    <button type="button" class="btn btn-secondary" id="btnClearAudioCache" style="flex:1;padding:0.9rem;font-weight:800;font-size:0.85rem;border-radius:12px;cursor:pointer;">
+                        🗑 Clear Cache
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="/js/audio.js"></script>
     <script src="/js/classroom.js"></script>
     <script>
         function openClassroomHelpDesk() {

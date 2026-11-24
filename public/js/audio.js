@@ -1,7 +1,10 @@
 /* ============================================================
    ALPHA.BET 2026 COMPETITION - AUDIO & PRONUNCIATION ENGINE
-   With Android audio unlock, preloading, and caching
+   With Android TV unlock, persistent browser Cache API storage,
+   batch offline download, and zero-latency local playback
    ============================================================ */
+
+const AUDIO_CACHE_NAME = 'alphabet-audio-cache-v1';
 
 class SoundEngine {
     constructor() {
@@ -11,13 +14,15 @@ class SoundEngine {
         this.audioUnlocked = false;
         this.preloadedAudio = null;     // Preloaded Audio element for current word
         this.preloadedWord = null;      // Which word is preloaded
+        this.isCaching = false;
         this.initVoice();
 
-        // Auto-unlock audio on ANY user interaction (critical for Android)
+        // Auto-unlock audio on ANY user interaction (critical for Android TV / Smart Boards)
         this._unlockHandler = () => this.unlockAudio();
         document.addEventListener('click', this._unlockHandler, { once: false });
         document.addEventListener('touchstart', this._unlockHandler, { once: false });
         document.addEventListener('touchend', this._unlockHandler, { once: false });
+        document.addEventListener('keydown', this._unlockHandler, { once: false });
     }
 
     initAudioContext() {
@@ -32,7 +37,7 @@ class SoundEngine {
         }
     }
 
-    // Unlock audio for Android/iOS — must be called during a user gesture
+    // Unlock audio for Android TV / iOS — must be called during a user gesture
     unlockAudio() {
         if (this.audioUnlocked) return;
 
@@ -49,13 +54,11 @@ class SoundEngine {
                     silentAudio.pause();
                     silentAudio.currentTime = 0;
                     this.audioUnlocked = true;
-                    console.log('[Audio] Android audio unlocked via user gesture');
-                }).catch(() => {
-                    // Still blocked, will try again on next gesture
-                });
+                    console.log('[Audio] Android TV audio unlocked successfully');
+                }).catch(() => {});
             }
 
-            // 3. Also create a silent oscillator to fully unlock Web Audio API
+            // 3. Silent oscillator to fully unlock Web Audio API
             if (this.audioCtx && this.audioCtx.state === 'running') {
                 const osc = this.audioCtx.createOscillator();
                 const gain = this.audioCtx.createGain();
@@ -75,7 +78,6 @@ class SoundEngine {
         if (!this.synth) return;
         const setVoice = () => {
             const voices = this.synth.getVoices();
-            // Look for natural English voice (UK or US)
             this.preferredVoice = voices.find(v => v.lang === 'en-GB' || v.name.includes('UK') || v.name.includes('British')) ||
                                  voices.find(v => v.lang.startsWith('en')) ||
                                  voices[0];
@@ -86,29 +88,49 @@ class SoundEngine {
         }
     }
 
-    // Preload audio for a word so it plays instantly when triggered
-    preloadAudio(word) {
-        if (!word) return;
-        const cleanWord = word.trim();
-        if (this.preloadedWord === cleanWord && this.preloadedAudio) return; // Already preloaded
+    // Resolve an audio URL: returns a blob URL if stored locally in browser Cache, or network URL
+    async resolveAudioUrl(word) {
+        if (!word) return null;
+        const cleanWord = String(word).trim().toLowerCase();
+        const networkUrl = `/api/audio-lookup/${encodeURIComponent(cleanWord)}`;
 
-        // Clean up previous preloaded audio
+        if ('caches' in window) {
+            try {
+                const cache = await caches.open(AUDIO_CACHE_NAME);
+                const cachedResponse = await cache.match(networkUrl);
+                if (cachedResponse) {
+                    const blob = await cachedResponse.blob();
+                    return URL.createObjectURL(blob);
+                }
+            } catch (e) {
+                console.warn('[AudioCache] Cache match error:', e);
+            }
+        }
+
+        return networkUrl;
+    }
+
+    // Preload audio for a word so it plays instantly when triggered
+    async preloadAudio(word) {
+        if (!word) return;
+        const cleanWord = String(word).trim();
+        if (this.preloadedWord === cleanWord && this.preloadedAudio) return;
+
         if (this.preloadedAudio) {
             this.preloadedAudio.pause();
             this.preloadedAudio.removeAttribute('src');
             this.preloadedAudio.load();
         }
 
-        const audioUrl = `/api/audio-lookup/${encodeURIComponent(cleanWord)}`;
+        const audioUrl = await this.resolveAudioUrl(cleanWord);
         const audio = new Audio();
         audio.preload = 'auto';
         audio.src = audioUrl;
-        // Start loading immediately
         audio.load();
 
         this.preloadedAudio = audio;
         this.preloadedWord = cleanWord;
-        console.log(`[Audio] Preloading audio for: ${cleanWord}`);
+        console.log(`[Audio] Preloaded audio for: ${cleanWord}`);
     }
 
     // Play synthetic sound effect
@@ -120,7 +142,6 @@ class SoundEngine {
             const now = this.audioCtx.currentTime;
 
             if (type === 'select') {
-                // High-tech blip
                 const osc = this.audioCtx.createOscillator();
                 const gain = this.audioCtx.createGain();
                 osc.type = 'sine';
@@ -133,7 +154,6 @@ class SoundEngine {
                 osc.start(now);
                 osc.stop(now + 0.08);
             } else if (type === 'submit') {
-                // Futuristic confirm
                 const osc = this.audioCtx.createOscillator();
                 const gain = this.audioCtx.createGain();
                 osc.type = 'triangle';
@@ -146,7 +166,6 @@ class SoundEngine {
                 osc.start(now);
                 osc.stop(now + 0.15);
             } else if (type === 'correct') {
-                // Victory Chime Major Arpeggio (C5 -> E5 -> G5 -> C6)
                 const notes = [523.25, 659.25, 783.99, 1046.50];
                 notes.forEach((freq, idx) => {
                     const osc = this.audioCtx.createOscillator();
@@ -162,7 +181,6 @@ class SoundEngine {
                     osc.stop(t + 0.35);
                 });
             } else if (type === 'wrong') {
-                // Low descending buzz
                 const osc = this.audioCtx.createOscillator();
                 const gain = this.audioCtx.createGain();
                 osc.type = 'sawtooth';
@@ -175,7 +193,6 @@ class SoundEngine {
                 osc.start(now);
                 osc.stop(now + 0.35);
             } else if (type === 'round_change') {
-                // Fanfare fanfare
                 const freqs = [392, 523.25, 659.25, 783.99];
                 freqs.forEach((f, i) => {
                     const osc = this.audioCtx.createOscillator();
@@ -196,21 +213,18 @@ class SoundEngine {
         }
     }
 
-    // Pronounce Word: uses preloaded audio if available, otherwise fetches fresh
-    speakWord(word, onStart, onEnd) {
+    // Pronounce Word: checks local cache first, otherwise streams from server, fallback to SpeechSynthesis
+    async speakWord(word, onStart, onEnd) {
         if (!word) return;
-        const cleanWord = word.trim();
+        const cleanWord = String(word).trim();
 
         let audio;
-
-        // Use preloaded audio if it matches the word
         if (this.preloadedWord === cleanWord && this.preloadedAudio) {
             audio = this.preloadedAudio;
-            audio.currentTime = 0; // Reset to start in case it was played before
+            audio.currentTime = 0;
             console.log(`[Audio] Using preloaded audio for: ${cleanWord}`);
         } else {
-            // Fetch fresh if not preloaded
-            const audioUrl = `/api/audio-lookup/${encodeURIComponent(cleanWord)}`;
+            const audioUrl = await this.resolveAudioUrl(cleanWord);
             audio = new Audio(audioUrl);
             audio.preload = 'auto';
         }
@@ -226,7 +240,6 @@ class SoundEngine {
         };
         audio.onerror = () => {
             if (!hasStarted) {
-                // Audio file not found or failed, fallback to Speech Synthesis
                 this.speakWithSynthesis(cleanWord, onStart, onEnd);
             } else if (onEnd) {
                 onEnd();
@@ -235,9 +248,7 @@ class SoundEngine {
 
         const playPromise = audio.play();
         if (playPromise !== undefined) {
-            playPromise.then(() => {
-                // Audio file playing
-            }).catch(() => {
+            playPromise.then(() => {}).catch(() => {
                 if (!hasStarted) {
                     this.speakWithSynthesis(cleanWord, onStart, onEnd);
                 }
@@ -249,26 +260,110 @@ class SoundEngine {
 
     speakWithSynthesis(text, onStart, onEnd) {
         if (!this.synth) return;
-        this.synth.cancel(); // Stop any pending speech
+        this.synth.cancel();
 
         const utterance = new SpeechSynthesisUtterance(text);
         if (this.preferredVoice) {
             utterance.voice = this.preferredVoice;
         }
-        utterance.rate = 0.85; // slightly slower for clear competition spelling
+        utterance.rate = 0.85;
         utterance.pitch = 1.0;
 
-        utterance.onstart = () => {
-            if (onStart) onStart();
-        };
-        utterance.onend = () => {
-            if (onEnd) onEnd();
-        };
-        utterance.onerror = () => {
-            if (onEnd) onEnd();
-        };
+        utterance.onstart = () => { if (onStart) onStart(); };
+        utterance.onend = () => { if (onEnd) onEnd(); };
+        utterance.onerror = () => { if (onEnd) onEnd(); };
 
         this.synth.speak(utterance);
+    }
+
+    // ============================================================
+    // BATCH CACHING FOR OFFLINE USE (Android TV / Smart Boards)
+    // ============================================================
+    async getCacheStatus() {
+        if (!('caches' in window)) return { supported: false, count: 0 };
+        try {
+            const cache = await caches.open(AUDIO_CACHE_NAME);
+            const keys = await cache.keys();
+            return { supported: true, count: keys.length };
+        } catch (e) {
+            return { supported: false, count: 0 };
+        }
+    }
+
+    async cacheAllAudio(onProgress, onComplete, onError) {
+        if (!('caches' in window)) {
+            if (onError) onError('Browser Cache API is not supported on this device.');
+            return;
+        }
+
+        if (this.isCaching) return;
+        this.isCaching = true;
+
+        try {
+            // 1. Fetch word list
+            const res = await fetch('/api/audio/list');
+            const data = await res.json();
+            const words = data.words || [];
+
+            if (!words.length) {
+                this.isCaching = false;
+                if (onComplete) onComplete(0);
+                return;
+            }
+
+            const cache = await caches.open(AUDIO_CACHE_NAME);
+            const total = words.length;
+            let completed = 0;
+
+            // Concurrency pool (batch 6 requests at a time)
+            const CONCURRENCY = 6;
+            let index = 0;
+
+            const downloadWorker = async () => {
+                while (index < words.length) {
+                    const currentIndex = index++;
+                    const word = words[currentIndex];
+                    const url = `/api/audio-lookup/${encodeURIComponent(word)}`;
+
+                    try {
+                        const match = await cache.match(url);
+                        if (!match) {
+                            const audioRes = await fetch(url);
+                            if (audioRes.ok) {
+                                await cache.put(url, audioRes);
+                            }
+                        }
+                    } catch (err) {
+                        console.warn(`[AudioCache] Failed caching ${word}:`, err);
+                    }
+
+                    completed++;
+                    if (onProgress) {
+                        const percent = Math.round((completed / total) * 100);
+                        onProgress(completed, total, word, percent);
+                    }
+                }
+            };
+
+            const workers = [];
+            for (let i = 0; i < Math.min(CONCURRENCY, words.length); i++) {
+                workers.push(downloadWorker());
+            }
+
+            await Promise.all(workers);
+            this.isCaching = false;
+            if (onComplete) onComplete(total);
+        } catch (e) {
+            this.isCaching = false;
+            if (onError) onError(e.message || 'Failed to download audio files.');
+        }
+    }
+
+    async clearAudioCache() {
+        if ('caches' in window) {
+            await caches.delete(AUDIO_CACHE_NAME);
+            console.log('[AudioCache] Cleared audio cache');
+        }
     }
 }
 

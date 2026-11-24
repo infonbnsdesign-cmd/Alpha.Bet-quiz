@@ -112,6 +112,12 @@ app.get('/api/audio-lookup/:word', (req, res) => {
     return res.status(404).send('Audio not found');
 });
 
+// API: Get full list of available audio words for offline device caching
+app.get('/api/audio/list', (req, res) => {
+    const list = Array.from(audioCache.keys());
+    res.json({ success: true, count: list.length, words: list });
+});
+
 // Serve direct /audio/:filename requests with cached fallback
 app.get('/audio/:filename', (req, res, next) => {
     const rawName = req.params.filename;
