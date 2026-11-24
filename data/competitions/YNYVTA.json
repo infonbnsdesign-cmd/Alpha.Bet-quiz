@@ -1,0 +1,246 @@
+{
+  "competitionName": "ALPHA.bet 2026 - YNYVTA",
+  "competitionCode": "YNYVTA",
+  "isPaused": false,
+  "isScoreboardVisible": false,
+  "currentRound": "ROUND 1 — SPELL IT",
+  "roundKey": "round_1",
+  "students": [
+    {
+      "id": "s1",
+      "name": "Student 1",
+      "scoreR1": 2,
+      "scoreR2": 0,
+      "scoreTB": 0,
+      "totalScore": 2,
+      "questionsCompleted": 0
+    },
+    {
+      "id": "s2",
+      "name": "Student 2",
+      "scoreR1": 0,
+      "scoreR2": 0,
+      "scoreTB": 0,
+      "totalScore": 0,
+      "questionsCompleted": 0
+    }
+  ],
+  "currentStudentId": "s1",
+  "questions": [
+    {
+      "id": "q_1_1795256100646",
+      "boxNo": 1,
+      "boxLabel": "01",
+      "word": "Qualified",
+      "meaning": "having passed an exam or having the knowledge, experience, etc",
+      "audioFile": "qualified.mp3"
+    },
+    {
+      "id": "q_2_1795256100646",
+      "boxNo": 2,
+      "boxLabel": "02",
+      "word": "Nomadic",
+      "meaning": "moving from one place to another rather than living in one place all of the time",
+      "audioFile": "nomadic.mp3"
+    },
+    {
+      "id": "q_3_1795256100646",
+      "boxNo": 3,
+      "boxLabel": "03",
+      "word": "Sawing",
+      "meaning": "cut (something) using a saw.",
+      "audioFile": "sawing.mp3"
+    },
+    {
+      "id": "q_4_1795256100646",
+      "boxNo": 4,
+      "boxLabel": "04",
+      "word": "Biotic",
+      "meaning": "relating to or resulting from living organisms.",
+      "audioFile": "biotic.mp3"
+    },
+    {
+      "id": "q_5_1795256100646",
+      "boxNo": 5,
+      "boxLabel": "05",
+      "word": "Deception",
+      "meaning": "the act of hiding the truth, especially to get an advantage",
+      "audioFile": "deception.mp3"
+    },
+    {
+      "id": "q_6_1795256100646",
+      "boxNo": 6,
+      "boxLabel": "06",
+      "word": "Nintendo",
+      "meaning": "a system for playing video games",
+      "audioFile": "nintendo.mp3"
+    },
+    {
+      "id": "q_7_1795256100646",
+      "boxNo": 7,
+      "boxLabel": "07",
+      "word": "Gazed",
+      "meaning": "to look at something or someone for a long time",
+      "audioFile": "gazed.mp3"
+    },
+    {
+      "id": "q_8_1795256100646",
+      "boxNo": 8,
+      "boxLabel": "08",
+      "word": "Effluent",
+      "meaning": "liquid waste that is sent out from factories or other places",
+      "audioFile": "effluent.mp3"
+    },
+    {
+      "id": "q_9_1795256100646",
+      "boxNo": 9,
+      "boxLabel": "09",
+      "word": "Martyrs",
+      "meaning": "a person who is killed because of their religious or other beliefs.",
+      "audioFile": "martyrs.mp3"
+    },
+    {
+      "id": "q_10_1795256100646",
+      "boxNo": 10,
+      "boxLabel": "10",
+      "word": "Vexed",
+      "meaning": "difficult to deal with and causing a lot of disagreement and argument:",
+      "audioFile": "vexed.mp3"
+    },
+    {
+      "id": "q_11_1795256100646",
+      "boxNo": 11,
+      "boxLabel": "11",
+      "word": "Magician",
+      "meaning": "a person with magical powers.",
+      "audioFile": "magician.mp3"
+    },
+    {
+      "id": "q_12_1795256100646",
+      "boxNo": 12,
+      "boxLabel": "12",
+      "word": "Ore",
+      "meaning": "rock or soil from which metal can be obtained",
+      "audioFile": "ore.mp3"
+    },
+    {
+      "id": "q_13_1795256100646",
+      "boxNo": 13,
+      "boxLabel": "13",
+      "word": "Scarcity",
+      "meaning": "situation in which something is not easy to find or get",
+      "audioFile": "scarcity.mp3"
+    },
+    {
+      "id": "q_14_1795256100646",
+      "boxNo": 14,
+      "boxLabel": "14",
+      "word": "Orchard",
+      "meaning": "a piece of enclosed land planted with fruit trees.",
+      "audioFile": "orchard.mp3"
+    },
+    {
+      "id": "q_15_1795256100646",
+      "boxNo": 15,
+      "boxLabel": "15",
+      "word": "Aback",
+      "meaning": "to be very shocked or surprised",
+      "audioFile": "aback.mp3"
+    },
+    {
+      "id": "q_16_1795256100646",
+      "boxNo": 16,
+      "boxLabel": "16",
+      "word": "Elbow",
+      "meaning": "the joint between the forearm and the upper arm",
+      "audioFile": "elbow.mp3"
+    },
+    {
+      "id": "q_17_1795256100646",
+      "boxNo": 17,
+      "boxLabel": "17",
+      "word": "Lateral Roots",
+      "meaning": "smaller roots that emerge horizontally from the taproot or the main root.",
+      "audioFile": "lateral roots.mp3"
+    },
+    {
+      "id": "q_18_1795256100646",
+      "boxNo": 18,
+      "boxLabel": "18",
+      "word": "Overcrowded",
+      "meaning": "containing too many people or things",
+      "audioFile": "overcrowded.mp3"
+    },
+    {
+      "id": "q_19_1795256100646",
+      "boxNo": 19,
+      "boxLabel": "19",
+      "word": "Carbide",
+      "meaning": "a compound formed from carbon and another chemical element",
+      "audioFile": "carbide.mp3"
+    },
+    {
+      "id": "q_20_1795256100646",
+      "boxNo": 20,
+      "boxLabel": "20",
+      "word": "Harmonious",
+      "meaning": "having a pleasant tune or harmony 2. friendly and peaceful",
+      "audioFile": "harmonious.mp3"
+    }
+  ],
+  "gridState": {
+    "1": "available",
+    "2": "available",
+    "3": "active",
+    "4": "available",
+    "5": "available",
+    "6": "available",
+    "7": "available",
+    "8": "available",
+    "9": "available",
+    "10": "available",
+    "11": "available",
+    "12": "available",
+    "13": "available",
+    "14": "available",
+    "15": "available",
+    "16": "available",
+    "17": "available",
+    "18": "available",
+    "19": "available",
+    "20": "available"
+  },
+  "usedWords": [
+    "generous",
+    "regret"
+  ],
+  "activeQuestion": {
+    "boxNo": 3,
+    "boxLabel": "03",
+    "word": "Sawing",
+    "meaning": "cut (something) using a saw.",
+    "audioFile": "sawing.mp3",
+    "status": "active",
+    "studentAnswer": "",
+    "autoResult": null,
+    "manualOverride": null,
+    "meaningResult": null,
+    "hasAudioPlayed": true,
+    "timestamp": 1795256263320
+  },
+  "lastResult": {
+    "boxNo": 7,
+    "boxLabel": "07",
+    "word": "Regret",
+    "studentAnswer": "",
+    "isSpellingCorrect": true,
+    "meaningCorrect": false,
+    "points": 1,
+    "studentName": "Student 1",
+    "timestamp": 1795254077306
+  },
+  "roundSettings": {
+    "questionsPerStudent": 5,
+    "studentTypingEnabled": false
+  }
+}

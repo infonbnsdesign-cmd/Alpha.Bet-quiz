@@ -1,0 +1,220 @@
+{
+  "competitionName": "ALPHA.bet 2026 - VDAUZA",
+  "competitionCode": "VDAUZA",
+  "isPaused": false,
+  "isScoreboardVisible": false,
+  "currentRound": "ROUND 1 — SPELL IT",
+  "roundKey": "round_1",
+  "students": [
+    {
+      "id": "s1",
+      "name": "Student 1",
+      "scoreR1": 0,
+      "scoreR2": 0,
+      "scoreTB": 0,
+      "totalScore": 0,
+      "questionsCompleted": 0
+    },
+    {
+      "id": "s2",
+      "name": "Student 2",
+      "scoreR1": 0,
+      "scoreR2": 0,
+      "scoreTB": 0,
+      "totalScore": 0,
+      "questionsCompleted": 0
+    }
+  ],
+  "currentStudentId": "s1",
+  "questions": [
+    {
+      "id": "q_1_1795253683384",
+      "boxNo": 1,
+      "boxLabel": "01",
+      "word": "Saline",
+      "meaning": "a liquid mixture of salt and pure water",
+      "audioFile": "saline.mp3"
+    },
+    {
+      "id": "q_2_1795253683384",
+      "boxNo": 2,
+      "boxLabel": "02",
+      "word": "Terrestrial",
+      "meaning": "on or relating to the earth",
+      "audioFile": "terrestrial.mp3"
+    },
+    {
+      "id": "q_3_1795253683384",
+      "boxNo": 3,
+      "boxLabel": "03",
+      "word": "Aback",
+      "meaning": "to be very shocked or surprised",
+      "audioFile": "aback.mp3"
+    },
+    {
+      "id": "q_4_1795253683384",
+      "boxNo": 4,
+      "boxLabel": "04",
+      "word": "Thermosphere",
+      "meaning": "the part of the earth's atmosphere that begins at about 50 miles (80 kilometers) above the earth's surface,",
+      "audioFile": "thermosphere.mp3"
+    },
+    {
+      "id": "q_5_1795253683384",
+      "boxNo": 5,
+      "boxLabel": "05",
+      "word": "Fern",
+      "meaning": "a green plant with long stems, leaves like feathers, and no flowers",
+      "audioFile": "fern.mp3"
+    },
+    {
+      "id": "q_6_1795253683384",
+      "boxNo": 6,
+      "boxLabel": "06",
+      "word": "Biodegradable",
+      "meaning": "able to decay naturally and in a way that is not harmful",
+      "audioFile": "biodegradable.mp3"
+    },
+    {
+      "id": "q_7_1795253683384",
+      "boxNo": 7,
+      "boxLabel": "07",
+      "word": "Sawing",
+      "meaning": "cut (something) using a saw.",
+      "audioFile": "sawing.mp3"
+    },
+    {
+      "id": "q_8_1795253683384",
+      "boxNo": 8,
+      "boxLabel": "08",
+      "word": "Quarrel",
+      "meaning": "an angry argument or disagreement.",
+      "audioFile": "quarrel.mp3"
+    },
+    {
+      "id": "q_9_1795253683384",
+      "boxNo": 9,
+      "boxLabel": "09",
+      "word": "Harassed",
+      "meaning": "to annoy or trouble someone repeatedly:",
+      "audioFile": "harassed.mp3"
+    },
+    {
+      "id": "q_10_1795253683384",
+      "boxNo": 10,
+      "boxLabel": "10",
+      "word": "Immemorial",
+      "meaning": "very old",
+      "audioFile": "immemorial.mp3"
+    },
+    {
+      "id": "q_11_1795253683384",
+      "boxNo": 11,
+      "boxLabel": "11",
+      "word": "Ordeals",
+      "meaning": "a very unpleasant and painful or difficult experience",
+      "audioFile": "ordeals.mp3"
+    },
+    {
+      "id": "q_12_1795253683384",
+      "boxNo": 12,
+      "boxLabel": "12",
+      "word": "Habitat",
+      "meaning": "the natural home or environment of an animal, plant, or other organism",
+      "audioFile": "habitat.mp3"
+    },
+    {
+      "id": "q_13_1795253683384",
+      "boxNo": 13,
+      "boxLabel": "13",
+      "word": "Abiotic",
+      "meaning": "relating to things in the environment that are not living",
+      "audioFile": "abiotic.mp3"
+    },
+    {
+      "id": "q_14_1795253683384",
+      "boxNo": 14,
+      "boxLabel": "14",
+      "word": "Waterfalls",
+      "meaning": "a place where water flows over the edge of a steep, high cliff in hills or mountains",
+      "audioFile": "waterfalls.mp3"
+    },
+    {
+      "id": "q_15_1795253683384",
+      "boxNo": 15,
+      "boxLabel": "15",
+      "word": "Vacation",
+      "meaning": "a period spent away from home or business in travel or recreation",
+      "audioFile": "vacation.mp3"
+    },
+    {
+      "id": "q_16_1795253683384",
+      "boxNo": 16,
+      "boxLabel": "16",
+      "word": "Termite",
+      "meaning": "a small tropical insect that eats wood",
+      "audioFile": "termite.mp3"
+    },
+    {
+      "id": "q_17_1795253683384",
+      "boxNo": 17,
+      "boxLabel": "17",
+      "word": "Justice",
+      "meaning": "the quality of being just; righteousness, equitableness",
+      "audioFile": "justice.mp3"
+    },
+    {
+      "id": "q_18_1795253683384",
+      "boxNo": 18,
+      "boxLabel": "18",
+      "word": "Tapioca",
+      "meaning": "small, hard pieces of the dried and crushed root of the cassava plant",
+      "audioFile": "tapioca.mp3"
+    },
+    {
+      "id": "q_19_1795253683384",
+      "boxNo": 19,
+      "boxLabel": "19",
+      "word": "Incarnate",
+      "meaning": "to embody in flesh",
+      "audioFile": "incarnate.mp3"
+    },
+    {
+      "id": "q_20_1795253683384",
+      "boxNo": 20,
+      "boxLabel": "20",
+      "word": "Marginal",
+      "meaning": "very small in amount or effect",
+      "audioFile": "marginal.mp3"
+    }
+  ],
+  "gridState": {
+    "1": "available",
+    "2": "available",
+    "3": "available",
+    "4": "available",
+    "5": "available",
+    "6": "available",
+    "7": "available",
+    "8": "available",
+    "9": "available",
+    "10": "available",
+    "11": "available",
+    "12": "available",
+    "13": "available",
+    "14": "available",
+    "15": "available",
+    "16": "available",
+    "17": "available",
+    "18": "available",
+    "19": "available",
+    "20": "available"
+  },
+  "usedWords": [],
+  "activeQuestion": null,
+  "lastResult": null,
+  "roundSettings": {
+    "questionsPerStudent": 5,
+    "studentTypingEnabled": true
+  }
+}

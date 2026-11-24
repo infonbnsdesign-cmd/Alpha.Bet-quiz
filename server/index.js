@@ -208,7 +208,23 @@ app.get('/api/competitions/:code', requireCompetition, (req, res) => {
 app.get('/student/:code', requireCompetition, (req, res) => res.sendFile(path.join(publicPath, 'student.html')));
 app.get('/control/:code', requireCompetition, (req, res) => res.sendFile(path.join(publicPath, 'control.html')));
 app.get('/display/:code', requireCompetition, (req, res) => res.sendFile(path.join(publicPath, 'display.html')));
-app.get('/split/:code', requireCompetition, (req, res) => res.sendFile(path.join(publicPath, 'split.html')));
+app.get('/split/:code',   requireCompetition, (req, res) => res.sendFile(path.join(publicPath, 'split.html')));
+
+// ====================================================
+// CLASSROOM SMART BOARD LEARNING MODE (standalone)
+// ====================================================
+app.get('/classroom', (req, res) => res.sendFile(path.join(publicPath, 'classroom.html')));
+
+// Serve JSON data files (default_words.json etc.) for classroom mode
+app.get('/data/:filename', (req, res) => {
+    const dataPath = path.join(__dirname, '../data', path.basename(req.params.filename));
+    if (fs.existsSync(dataPath)) {
+        res.set('Cache-Control', 'public, max-age=3600');
+        res.sendFile(dataPath);
+    } else {
+        res.status(404).json({ error: 'File not found' });
+    }
+});
 
 // API: Upload custom Excel word bank
 app.post('/api/competitions/:code/upload-words', requireCompetition, excelUpload.single('file'), (req, res) => {

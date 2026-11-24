@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ALPHA.bet 2026 — Classroom Learning Mode</title>
+    <link rel="stylesheet" href="/css/main.css">
+    <link rel="stylesheet" href="/css/classroom.css">
+    <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>📚</text></svg>">
+</head>
+<body class="classroom-body">
+    <div class="bg-orb bg-orb-1"></div>
+    <div class="bg-orb bg-orb-2"></div>
+
+    <!-- =============================================
+         SETUP OVERLAY (shown first)
+         ============================================= -->
+    <div class="setup-overlay" id="setupOverlay">
+        <div class="setup-modal">
+            <div class="setup-modal-title">📚 Classroom Learning Mode</div>
+            <p class="setup-modal-sub">Configure the session for your Smart Board. All settings can be changed mid-session.</p>
+
+            <!-- STUDENT LIST -->
+            <div class="setup-section-label">👥 Student List</div>
+            <div class="setup-form-row" style="margin-bottom:0.5rem;">
+                <label class="setup-upload-btn" id="studentUploadLabel">
+                    📁 Upload Excel (.xlsx)
+                    <input type="file" id="studentFileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+                </label>
+                <span style="color:#64748b; font-size:0.85rem; font-weight:600;">or type names below</span>
+            </div>
+            <div class="setup-upload-status" id="studentUploadStatus">No file selected</div>
+            <textarea class="student-names-textarea" id="studentNamesInput" placeholder="Type one name per line:&#10;Arun Kumar&#10;Priya Singh&#10;Mohammed Ali&#10;..."></textarea>
+
+            <!-- WORD BANK -->
+            <div class="setup-section-label">📖 Word Bank & Grade</div>
+            <div class="setup-form-row" style="margin-bottom:0.5rem;">
+                <label class="setup-upload-btn" id="wordUploadLabel">
+                    📁 Upload Word Excel (.xlsx)
+                    <input type="file" id="wordFileInput" accept=".xlsx,.xls,.csv" style="display:none;">
+                </label>
+                <select class="setup-select" id="gradeFilterSelect" title="Filter by grade">
+                    <option value="all">All Grades</option>
+                    <option value="1">Grade 1</option>
+                    <option value="2">Grade 2</option>
+                    <option value="3">Grade 3</option>
+                    <option value="4">Grade 4</option>
+                    <option value="5">Grade 5</option>
+                    <option value="6">Grade 6</option>
+                    <option value="7">Grade 7</option>
+                    <option value="8">Grade 8</option>
+                </select>
+            </div>
+            <div class="setup-upload-status" id="wordUploadStatus">Using default word bank</div>
+
+            <!-- GRADE SAVED MEMORY CARD -->
+            <div class="grade-memory-card hidden" id="gradeMemoryCard">
+                <div class="grade-memory-header">
+                    <span>💾 Saved Data for <strong id="gradeMemoryLabel">Grade 1</strong></span>
+                    <button type="button" class="btn-memory-action" id="btnLoadSavedStudents">👥 Load Saved Names</button>
+                </div>
+                <div class="grade-memory-body" id="gradeMemoryBody">
+                    <span id="gradeMemoryDate">Last session: —</span>
+                    <button type="button" class="btn-memory-view" id="btnViewLastScores">📊 View Last Scores</button>
+                </div>
+            </div>
+
+            <!-- QUESTIONS PER STUDENT -->
+            <div class="setup-section-label">🔢 Questions per Student</div>
+            <div class="setup-options-grid" id="qPerStudentPicker">
+                <div class="setup-option-card" data-q="3"><span class="setup-option-num">3</span><span class="setup-option-label">Quick</span></div>
+                <div class="setup-option-card selected" data-q="5"><span class="setup-option-num">5</span><span class="setup-option-label">Standard</span></div>
+                <div class="setup-option-card" data-q="10"><span class="setup-option-num">10</span><span class="setup-option-label">Extended</span></div>
+                <div class="setup-option-card" data-q="15"><span class="setup-option-num">15</span><span class="setup-option-label">Challenge</span></div>
+                <div class="setup-option-card" data-q="20"><span class="setup-option-num">20</span><span class="setup-option-label">Full Grid</span></div>
+            </div>
+
+            <!-- ROUND MODE -->
+            <div class="setup-section-label">🎯 Learning Round Mode</div>
+            <div class="setup-round-options" id="roundModePicker">
+                <button class="setup-round-btn selected" data-mode="spelling">
+                    🔤 Round 1<br><small style="font-size:0.72rem;font-weight:600;opacity:0.7;">Spelling Only</small>
+                </button>
+                <button class="setup-round-btn" data-mode="meaning">
+                    💬 Round 2<br><small style="font-size:0.72rem;font-weight:600;opacity:0.7;">Spelling + Meaning</small>
+                </button>
+                <button class="setup-round-btn" data-mode="both">
+                    ⚡ Both<br><small style="font-size:0.72rem;font-weight:600;opacity:0.7;">Teacher Chooses Per Turn</small>
+                </button>
+            </div>
+
+            <button class="btn-start-session" id="startSessionBtn" disabled>
+                ⚡ START SESSION
+            </button>
+        </div>
+    </div>
+
+    <!-- =============================================
+         HEADER
+         ============================================= -->
+    <header class="app-header">
+        <a href="/" class="app-brand">
+            <img src="/logo.png" alt="Alpha.bet Logo" class="app-logo">
+            <div class="app-title">ALPHA<span>.BET</span> 2026</div>
+        </a>
+        <div class="header-status">
+            <div class="classroom-header-badge">
+                <span style="width:7px;height:7px;border-radius:50%;background:#4ade80;box-shadow:0 0 6px #4ade80;flex-shrink:0;"></span>
+                CLASSROOM MODE
+            </div>
+            <div class="role-badge" style="background:rgba(139,92,246,0.15);border-color:#8b5cf6;color:#c4b5fd;font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.15em;" id="sessionGradeBadge">
+                Grade: ALL
+            </div>
+        </div>
+    </header>
+
+    <!-- =============================================
+         MAIN LAYOUT
+         ============================================= -->
+    <div class="classroom-layout">
+
+        <!-- === SIDEBAR === -->
+        <aside class="classroom-sidebar">
+
+            <!-- Current Student -->
+            <div class="current-student-block">
+                <div class="student-turn-label">
+                    <span class="student-turn-pulse"></span>
+                    ACTIVE LEARNER
+                </div>
+                <div class="current-student-name" id="currentStudentName">—</div>
+                <div class="turn-status-badge" id="turnStatusBadge">
+                    Turn in Progress
+                </div>
+            </div>
+
+            <!-- Progress -->
+            <div class="progress-block">
+                <div class="progress-label">
+                    <span>Questions Completed</span>
+                    <span id="progressText">0 / 5</span>
+                </div>
+                <div class="progress-bar-track">
+                    <div class="progress-bar-fill" id="progressBarFill" style="width:0%"></div>
+                </div>
+            </div>
+
+            <!-- Session Meta -->
+            <div class="session-meta-block">
+                <div class="meta-row">
+                    <span class="meta-key">Round Mode</span>
+                    <span class="meta-val gold" id="metaRoundMode">Spelling</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-key">Grade</span>
+                    <span class="meta-val cyan" id="metaGrade">All</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-key">Students</span>
+                    <span class="meta-val" id="metaStudents">0</span>
+                </div>
+                <div class="meta-row">
+                    <span class="meta-key">Words Left</span>
+                    <span class="meta-val" id="metaWordsLeft">—</span>
+                </div>
+            </div>
+
+            <!-- Actions -->
+            <div class="sidebar-actions">
+                <button class="sb-btn sb-btn-scoreboard" id="scoreboardBtn">
+                    🏆 Scoreboard
+                </button>
+                <button class="sb-btn sb-btn-download" id="downloadScoresBtn">
+                    📥 Download Scores
+                </button>
+                <button class="sb-btn sb-btn-setup" id="openSetupBtn">
+                    ⚙ Settings
+                </button>
+            </div>
+        </aside>
+
+        <!-- === MAIN GRID AREA === -->
+        <main class="classroom-main" id="classroomMain">
+
+            <div class="grid-section">
+                <div class="grid-header-row">
+                    <span class="grid-title-text">📋 Word Selection Grid</span>
+                    <span class="grid-pool-badge" id="poolBadge">Pool: — words</span>
+                </div>
+                <!-- 20-box grid -->
+                <div class="classroom-grid" id="classroomGrid">
+                    <!-- Rendered by JS -->
+                </div>
+            </div>
+
+            <!-- === ANSWER PANEL (slides up) === -->
+            <div class="answer-panel" id="answerPanel">
+
+                <!-- Panel header -->
+                <div class="answer-panel-header">
+                    <span class="answer-box-badge" id="answerBoxBadge">BOX --</span>
+                    <div style="display:flex;align-items:center;gap:0.5rem;">
+                        <span id="roundModeBadge" style="font-size:0.7rem;font-weight:800;color:#94a3b8;text-transform:uppercase;letter-spacing:0.12em;font-family:var(--font-mono);">Round 1</span>
+                    </div>
+                </div>
+
+                <!-- Audio status row -->
+                <div class="audio-status-row" id="audioStatusRow">
+                    <div class="sound-bars-wrapper" id="soundBarsWrap">
+                        <div class="sound-bar-anim"></div>
+                        <div class="sound-bar-anim"></div>
+                        <div class="sound-bar-anim"></div>
+                        <div class="sound-bar-anim"></div>
+                        <div class="sound-bar-anim"></div>
+                    </div>
+                    <span class="audio-status-text" id="audioStatusText">Playing pronunciation...</span>
+                    <button class="btn-play-again" id="playAgainBtn" title="Play pronunciation again">
+                        🔁 Play Again
+                    </button>
+                </div>
+
+                <!-- Spelling input -->
+                <div class="spelling-section" id="spellingSection">
+                    <div class="spelling-section-label">🔤 Type the spelling:</div>
+                    <div class="spelling-input-row">
+                        <input
+                            type="text"
+                            id="classroomSpellingInput"
+                            class="classroom-spelling-input"
+                            placeholder="TYPE HERE..."
+                            autocomplete="off"
+                            autocorrect="off"
+                            autocapitalize="off"
+                            spellcheck="false"
+                        />
+                        <button class="btn-submit-spelling" id="submitSpellingBtn">
+                            SUBMIT ➔
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Verdict display (correct/wrong) -->
+                <div class="verdict-display" id="verdictDisplay">
+                    <span class="verdict-icon" id="verdictIcon">✅</span>
+                    <div>
+                        <div class="verdict-text" id="verdictText">CORRECT!</div>
+                        <div class="verdict-correct-word" id="verdictCorrectWord"></div>
+                    </div>
+                </div>
+
+                <!-- Round 2 — Meaning check (teacher buttons) -->
+                <div class="meaning-check-section" id="meaningCheckSection">
+                    <div class="meaning-check-label">
+                        💬 ROUND 2 — Meaning Check
+                    </div>
+                    <div class="meaning-hint-text" id="meaningHintText">
+                        Student says the meaning aloud. Teacher marks it:
+                    </div>
+                    <div class="meaning-buttons-row">
+                        <button class="btn-meaning-correct" id="meaningCorrectBtn">
+                            ✅ Meaning Correct (+1)
+                        </button>
+                        <button class="btn-meaning-wrong" id="meaningWrongBtn">
+                            ❌ Meaning Wrong (+0)
+                        </button>
+                    </div>
+                </div>
+
+            </div><!-- /answer-panel -->
+
+            <!-- Auto-advance overlay -->
+            <div class="advance-overlay" id="advanceOverlay">
+                <div class="advance-student-done" id="advanceDoneLabel">Turn Complete!</div>
+                <div class="advance-name-reveal" id="advanceStudentName">—</div>
+                <div class="advance-score-reveal" id="advanceScoreReveal">0 PTS</div>
+                <div class="advance-next-label">Next student in</div>
+                <div class="advance-countdown" id="advanceCountdown">3</div>
+                <button class="btn-advance-now" id="advanceNowBtn">▶ Start Now</button>
+            </div>
+
+            <!-- Grid refill overlay -->
+            <div class="grid-refill-overlay" id="gridRefillOverlay">
+                <div class="grid-refill-icon">🔄</div>
+                <div class="grid-refill-text">Loading new words...</div>
+            </div>
+
+        </main><!-- /classroom-main -->
+    </div><!-- /classroom-layout -->
+
+    <!-- =============================================
+         FULL-SCREEN BIG VERDICT MODAL (Correct / Wrong)
+         ============================================= -->
+    <div class="verdict-modal-overlay hidden" id="verdictModalOverlay">
+        <div class="verdict-modal-card" id="verdictModalCard">
+            <div class="verdict-modal-badge" id="verdictModalBadge">✅ CORRECT</div>
+            <div class="verdict-modal-icon" id="verdictModalIcon">🎉</div>
+            <div class="verdict-word-title">CORRECT SPELLING</div>
+            <div class="verdict-word-display" id="verdictModalWord">ELEPHANT</div>
+            <div class="verdict-typed-comparison" id="verdictModalComparison">
+                <!-- If wrong: You typed: ELEFANT -->
+            </div>
+            <div class="verdict-meaning-box" id="verdictModalMeaningBox">
+                <span class="meaning-box-tag">MEANING:</span>
+                <span class="meaning-box-text" id="verdictModalMeaning">—</span>
+            </div>
+
+            <!-- If Round 2: Meaning teacher assessment buttons -->
+            <div class="verdict-meaning-actions hidden" id="verdictModalMeaningActions">
+                <div class="verdict-meaning-prompt">💬 Teacher: Did student explain the meaning correctly?</div>
+                <div class="meaning-buttons-row" style="margin-top:0.6rem;">
+                    <button type="button" class="btn-meaning-correct" id="modalMeaningCorrectBtn">✅ Meaning Correct (+1)</button>
+                    <button type="button" class="btn-meaning-wrong" id="modalMeaningWrongBtn">❌ Meaning Wrong (+0)</button>
+                </div>
+            </div>
+
+            <!-- Big OK button for Round 1 dismissal or when finished -->
+            <button type="button" class="btn-verdict-ok" id="verdictOkBtn">
+                <span>OK / NEXT</span> ➔
+            </button>
+        </div>
+    </div>
+
+    <!-- =============================================
+         PAST GRADE SCORES MODAL (Setup History)
+         ============================================= -->
+    <div class="scoreboard-overlay hidden" id="gradeHistoryModal">
+        <div class="scoreboard-modal">
+            <div class="scoreboard-header">
+                <div class="scoreboard-title" id="gradeHistoryTitle">📊 Grade Scores History</div>
+                <button type="button" class="btn btn-secondary" id="closeGradeHistoryBtn" style="padding:0.4rem 1rem;font-size:0.82rem;font-weight:700;">✕ Close</button>
+            </div>
+            <div class="scoreboard-list" id="gradeHistoryList">
+                <!-- Rendered by JS -->
+            </div>
+            <div style="display:flex;gap:0.75rem;margin-top:1rem;">
+                <button type="button" class="sb-btn sb-btn-download" id="downloadHistoryCsvBtn" style="flex:1;font-size:0.85rem;">
+                    📥 Download CSV
+                </button>
+                <button type="button" class="sb-btn sb-btn-scoreboard" id="useHistoryStudentsBtn" style="flex:1;font-size:0.85rem;">
+                    👥 Use These Students
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- =============================================
+         SCOREBOARD OVERLAY (Live / On Demand)
+         ============================================= -->
+    <div class="scoreboard-overlay hidden" id="scoreboardOverlay">
+        <div class="scoreboard-modal">
+            <div class="scoreboard-header">
+                <div class="scoreboard-title">🏆 Scoreboard</div>
+                <button type="button" class="btn btn-secondary" id="closeScoreboardBtn" style="padding:0.4rem 1rem;font-size:0.82rem;font-weight:700;">✕ Close</button>
+            </div>
+            <div class="scoreboard-list" id="scoreboardList">
+                <!-- Rendered by JS -->
+            </div>
+            <button type="button" class="sb-btn sb-btn-download" id="downloadFromScoreboardBtn" style="font-size:0.85rem;">
+                📥 Download All Scores (CSV)
+            </button>
+        </div>
+    </div>
+
+    <!-- =============================================
+         SESSION COMPLETE OVERLAY (At End of All Students)
+         ============================================= -->
+    <div class="session-complete-overlay" id="sessionCompleteOverlay">
+        <div class="session-complete-trophy">🏆</div>
+        <div class="session-complete-title">Session Complete!</div>
+        <p class="session-complete-sub" id="sessionCompleteMsg">All students have completed their turns.</p>
+        <div class="scoreboard-list" id="finalScoreboardList" style="width:100%;max-width:500px;"></div>
+        <div class="session-complete-actions">
+            <button type="button" class="sb-btn sb-btn-download" id="downloadFinalBtn" style="min-width:180px;font-size:0.88rem;">
+                📥 Download Scores (CSV)
+            </button>
+            <button type="button" class="sb-btn sb-btn-setup" id="newSessionBtn" style="min-width:180px;font-size:0.88rem;">
+                🔄 New Session
+            </button>
+        </div>
+    </div>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <!-- Hidden file inputs for XLSX parsing -->
+    <input type="file" id="hiddenStudentInput" accept=".xlsx,.xls,.csv" style="display:none;">
+    <input type="file" id="hiddenWordInput"    accept=".xlsx,.xls,.csv" style="display:none;">
+
+    <!-- Scripts -->
+    <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+    <script src="/js/classroom.js"></script>
+</body>
+</html>
