@@ -1,0 +1,42 @@
+===================================================================
+ALPHA.BET 2026 COMPETITION SYSTEM — OFFICIAL LIVE WEB LINKS
+===================================================================
+
+Live Web Application URL:
+https://alpha-bet-quiz-1.onrender.com
+
+-------------------------------------------------------------------
+PAGES & DIRECT ACCESS LINKS FOR SCHOOLS:
+-------------------------------------------------------------------
+
+1. Main Command Hub (Landing Page):
+   https://alpha-bet-quiz-1.onrender.com/
+   (Create or join competitions, view active codes)
+
+2. Classroom Smart Board Learning Screen:
+   https://alpha-bet-quiz-1.onrender.com/classroom
+   (For smart interactive classroom boards, word learning & exercises)
+
+3. Teacher / Admin Control Panel:
+   https://alpha-bet-quiz-1.onrender.com/control/<COMPETITION_CODE>
+   (Control buzzers, reveal letters, award points, manage students)
+
+4. Student Participation Screen:
+   https://alpha-bet-quiz-1.onrender.com/student/<COMPETITION_CODE>
+   (Students participate, view questions, answer, buzz in)
+
+5. Projector / Big Screen Stage Display:
+   https://alpha-bet-quiz-1.onrender.com/display/<COMPETITION_CODE>
+   (Audience & stage view without admin controls)
+
+6. Split View (Simulation & Testing):
+   https://alpha-bet-quiz-1.onrender.com/split/<COMPETITION_CODE>
+
+-------------------------------------------------------------------
+GitHub Repository:
+https://github.com/infonbnsdesign-cmd/Alpha.Bet-quiz
+
+Cloud Hosting:
+Render.com (Web Service: alpha-bet-quiz-1)
+Status: LIVE
+===================================================================
