@@ -102,45 +102,71 @@
 <body>
     <header class="split-header">
         <div class="split-header-left">
-            <a href="/" style="color: #ffffff; text-decoration: none; font-weight: 900; font-size: 1.1rem; letter-spacing: 0.1em;">
-                ALPHA<span style="color:#00f0ff;">.BET</span> 2026
+            <a href="/" style="color: #ffffff; text-decoration: none; font-weight: 900; font-size: 1.15rem; letter-spacing: 0.08em; display:flex; align-items:center; gap:0.6rem;">
+                <img src="/logo.png" alt="Logo" style="height:32px; width:auto;">
+                ALPHA<span style="color:#fbbf24;">.BET</span> 2026
             </a>
-            <span style="font-size: 0.75rem; font-weight: 800; background: rgba(0,240,255,0.1); border: 1px solid #00f0ff; color: #00f0ff; padding: 0.2rem 0.6rem; border-radius: 999px;">
-                LIVE 3-PANEL SIMULATION STUDIO
+            <span style="font-size: 0.72rem; font-weight: 900; background: linear-gradient(135deg,rgba(139,92,246,0.2),rgba(59,130,246,0.2)); border: 1px solid rgba(139,92,246,0.4); color: #c084fc; padding: 0.3rem 0.8rem; border-radius: 999px; letter-spacing:0.12em;">
+                3-IN-1 SIMULATION STUDIO
             </span>
         </div>
         <div class="split-header-right">
-            <div class="code-display" id="simCodeDisplay">Loading...</div>
-            <button class="new-comp-btn" onclick="createNewSimulation()">+ New Competition</button>
+            <div class="code-display" id="simCodeDisplay" style="background:rgba(251,191,36,0.15); border:1px solid rgba(251,191,36,0.5); color:#fbbf24;">Loading...</div>
+            <button class="new-comp-btn" onclick="createNewSimulation()" style="background:linear-gradient(135deg,#7c3aed,#9333ea);box-shadow:0 4px 15px rgba(124,58,237,0.4);">+ NEW SESSION</button>
+            <button type="button" class="btn" onclick="openSimHelp()" style="display:inline-flex;align-items:center;gap:0.4rem;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#cbd5e1;padding:0.45rem 0.9rem;border-radius:999px;font-size:0.75rem;font-weight:800;cursor:pointer;">
+                <span style="color:#fbbf24;">❓</span> HELP
+            </button>
         </div>
     </header>
 
     <div class="split-grid">
         <!-- 1. STUDENT PANEL -->
         <div class="split-col">
-            <div class="col-banner">
-                <span style="color: #00f0ff;">1. Student / Preview Panel (Question Selector)</span>
-                <a href="#" id="openStudentFullscreen" target="_blank">Open Fullscreen ↗</a>
+            <div class="col-banner" style="background:#0a1226; border-bottom:1px solid rgba(59,130,246,0.3);">
+                <span style="color: #60a5fa; font-weight:900;">1. STUDENT TERMINAL</span>
+                <a href="#" id="openStudentFullscreen" target="_blank" style="color:#60a5fa; font-weight:800;">FULLSCREEN ↗</a>
             </div>
             <iframe id="studentFrame" title="Student Panel"></iframe>
         </div>
 
         <!-- 2. TEACHER CONTROL PANEL -->
         <div class="split-col">
-            <div class="col-banner">
-                <span style="color: #f59e0b;">2. Teacher / Judge Control Panel (Evaluator)</span>
-                <a href="#" id="openControlFullscreen" target="_blank">Open Fullscreen ↗</a>
+            <div class="col-banner" style="background:#130e29; border-bottom:1px solid rgba(139,92,246,0.3);">
+                <span style="color: #c084fc; font-weight:900;">2. TEACHER / JUDGE CONSOLE</span>
+                <a href="#" id="openControlFullscreen" target="_blank" style="color:#c084fc; font-weight:800;">FULLSCREEN ↗</a>
             </div>
             <iframe id="controlFrame" title="Teacher Control Panel"></iframe>
         </div>
 
         <!-- 3. DISPLAY / OBS PANEL -->
         <div class="split-col">
-            <div class="col-banner">
-                <span style="color: #c4b5fd;">3. Display / OBS Panel (Broadcast Read-Only)</span>
-                <a href="#" id="openDisplayFullscreen" target="_blank">Open Fullscreen ↗</a>
+            <div class="col-banner" style="background:#14120a; border-bottom:1px solid rgba(251,191,36,0.3);">
+                <span style="color: #fbbf24; font-weight:900;">3. STAGE / PROJECTOR BROADCAST</span>
+                <a href="#" id="openDisplayFullscreen" target="_blank" style="color:#fbbf24; font-weight:800;">FULLSCREEN ↗</a>
             </div>
             <iframe id="displayFrame" title="Display / OBS Panel"></iframe>
+        </div>
+    </div>
+
+    <!-- Simulator Help Modal -->
+    <div class="modal-overlay" id="simHelpModal" style="display:none; position:fixed; inset:0; background:rgba(3,7,18,0.85); backdrop-filter:blur(8px); z-index:1100; align-items:center; justify-content:center;">
+        <div style="max-width: 580px; width:100%; background:linear-gradient(145deg, #0d1428, #161230); border:1px solid rgba(139, 92, 246, 0.4); border-radius:22px; padding:2rem; box-shadow:0 25px 60px rgba(0,0,0,0.8);">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:0.75rem;">
+                <h2 style="font-size:1.35rem; font-weight:900; color:#fff; display:flex; align-items:center; gap:0.5rem;">
+                    <span style="color:#fbbf24;">⚡</span> SIMULATION STUDIO GUIDE
+                </h2>
+                <button type="button" onclick="closeSimHelp()" style="background:rgba(255,255,255,0.08); border:none; color:#cbd5e1; padding:0.35rem 0.85rem; border-radius:8px; cursor:pointer; font-weight:700;">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:1.15rem; color:#cbd5e1; font-size:0.92rem; line-height:1.6;">
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:1rem 1.25rem; border-radius:12px;">
+                    <h4 style="color:#60a5fa; margin-bottom:0.3rem; font-weight:800;">ALL 3 ROLES IN ONE SCREEN</h4>
+                    <p>This studio loads the Student, Teacher, and Stage screens side-by-side using the same synchronized competition session code.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:1rem 1.25rem; border-radius:12px;">
+                    <h4 style="color:#c084fc; margin-bottom:0.3rem; font-weight:800;">REHEARSAL TESTING</h4>
+                    <p>Pick a question in the Student pane on the left $\rightarrow$ notice how it immediately locks on the Teacher and Stage screens in the center and right.</p>
+                </div>
+            </div>
         </div>
     </div>
 
@@ -183,6 +209,16 @@
 
         // Initialize with a random code on load
         createNewSimulation();
+
+        function openSimHelp() {
+            document.getElementById('simHelpModal').style.display = 'flex';
+        }
+        function closeSimHelp() {
+            document.getElementById('simHelpModal').style.display = 'none';
+        }
+        document.getElementById('simHelpModal').addEventListener('click', (e) => {
+            if (e.target.id === 'simHelpModal') closeSimHelp();
+        });
     </script>
 </body>
 </html>

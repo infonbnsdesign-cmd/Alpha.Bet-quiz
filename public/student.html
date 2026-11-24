@@ -16,17 +16,20 @@
     <header class="app-header">
         <a href="/" class="app-brand">
             <img src="/logo.png" alt="Alpha.bet Logo" class="app-logo">
-            <div class="app-title">ALPHA<span>.BET</span> 2026</div>
+            <div class="app-title">ALPHA<span style="color:#fbbf24;">.BET</span> 2026</div>
         </a>
 
         <div class="header-status">
-            <div class="role-badge student">
+            <div class="role-badge student" style="background:linear-gradient(135deg,rgba(59,130,246,0.2),rgba(139,92,246,0.2));border-color:rgba(59,130,246,0.5);color:#fff;">
                 <span class="status-dot"></span>
-                STUDENT PANEL
+                STUDENT TERMINAL
             </div>
-            <div id="competitionCodeBadge" class="role-badge" style="background: rgba(139, 92, 246, 0.2); border-color: #8b5cf6; color: #c4b5fd; font-family: var(--font-mono); font-size: 0.75rem; letter-spacing: 0.15em;">
-                Code: <span id="compCodeDisplay">—</span>
+            <div id="competitionCodeBadge" class="role-badge" style="background:rgba(251,191,36,0.15);border-color:rgba(251,191,36,0.5);color:#fbbf24;font-family:var(--font-mono);font-size:0.8rem;letter-spacing:0.15em;font-weight:900;">
+                CODE: <span id="compCodeDisplay">—</span>
             </div>
+            <button type="button" class="btn" onclick="openStudentHelpDesk()" style="display:inline-flex;align-items:center;gap:0.4rem;background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(59,130,246,0.2));border:1px solid rgba(139,92,246,0.5);color:#f1f5f9;padding:0.45rem 0.9rem;border-radius:999px;font-size:0.75rem;font-weight:800;cursor:pointer;">
+                <span style="color:#fbbf24;">❓</span> HELP
+            </button>
         </div>
     </header>
 
@@ -64,11 +67,8 @@
             </div>
 
             <div class="sidebar-footer">
-                <div class="sidebar-tip">
-                    <span>💡</span> Click any unlocked box in the grid to pick your word.
-                </div>
-                <button id="viewAllResultsBtn" class="btn btn-secondary sidebar-btn">
-                    🏆 View Standings
+                <button id="viewAllResultsBtn" class="btn btn-secondary sidebar-btn" style="background:rgba(251,191,36,0.12);border-color:rgba(251,191,36,0.4);color:#fbbf24;font-weight:900;">
+                    🏆 STANDINGS
                 </button>
             </div>
         </aside>
@@ -78,12 +78,11 @@
             <!-- 20-Question Grid Header -->
             <div class="grid-section-header">
                 <div class="grid-header-left">
-                    <h1 class="grid-title">20-QUESTION GRID</h1>
-                    <p class="grid-subtitle">Select any available box to begin your question turn</p>
+                    <h1 class="grid-title" style="letter-spacing:0.08em;text-transform:uppercase;">20-QUESTION GRID</h1>
                 </div>
                 <div class="grid-header-status">
-                    <span class="grid-live-indicator">
-                        <span class="pulse-dot"></span>
+                    <span class="grid-live-indicator" style="background:rgba(251,191,36,0.15);border:1px solid rgba(251,191,36,0.4);color:#fbbf24;">
+                        <span class="pulse-dot" style="background:#fbbf24;box-shadow:0 0 8px #fbbf24;"></span>
                         YOUR SELECTION TURN
                     </span>
                 </div>
@@ -148,14 +147,9 @@
             <!-- Oral (No Typing) Mode Section -->
             <div id="oralSection" class="oral-spelling-box" style="display: none;">
                 <div class="oral-mic-icon">🎤</div>
-                <h2 class="oral-title">
-                    ORAL SPELLING MODE
-                </h2>
-                <p class="oral-desc">
-                    Listen to the teacher's pronunciation, then <b>spell the word aloud</b> to the judges!
-                </p>
-                <div class="oral-status-pill">
-                    ⚖️ Judges will mark your spelling directly
+                <h2 class="oral-title">ORAL SPELLING MODE</h2>
+                <div class="oral-status-pill" style="margin-top:1rem;font-weight:900;letter-spacing:0.08em;">
+                    ⚖️ JUDGES EVALUATING ORAL SPELLING
                 </div>
             </div>
         </div>
@@ -165,20 +159,40 @@
     <div class="modal-overlay" id="studentScoreboardModal">
         <div class="modal-card student-scoreboard-card" style="max-width: 640px; text-align: center; border: 2px solid var(--accent-gold); box-shadow: 0 30px 80px rgba(0, 0, 0, 0.95), 0 0 45px rgba(245, 158, 11, 0.35);">
             <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
-                <div style="font-size: 2.8rem; filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.6));">🏆</div>
+                <div style="font-size: 2.5rem; filter: drop-shadow(0 0 15px rgba(245, 158, 11, 0.6));">🏆</div>
                 <button id="closeStudentScoreboardBtn" class="btn btn-secondary" style="padding: 0.35rem 0.85rem; font-size: 0.8rem; font-weight: 700;">✕ Close</button>
             </div>
-            <h1 style="font-size: 2.1rem; font-weight: 900; color: var(--accent-gold); margin-bottom: 0.3rem; letter-spacing: 0.05em; text-transform: uppercase;">
-                ROUND SCOREBOARD
+            <h1 style="font-size: 1.8rem; font-weight: 900; color: var(--accent-gold); margin-bottom: 1.25rem; letter-spacing: 0.05em; text-transform: uppercase;">
+                ROUND STANDINGS
             </h1>
-            <p style="color: #94a3b8; font-size: 0.92rem; margin-bottom: 1.25rem;">
-                Questions completed! Here are the current competition standings:
-            </p>
             <div id="studentScoreboardList" style="display: flex; flex-direction: column; gap: 0.65rem; max-height: 380px; overflow-y: auto; text-align: left; margin-bottom: 1.25rem; padding-right: 0.25rem;">
                 <!-- Populated dynamically -->
             </div>
-            <div style="padding-top: 0.75rem; border-top: 1px solid rgba(255, 255, 255, 0.08); font-size: 0.78rem; color: #64748b; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;">
-                ✨ Standings broadcasted by Teacher / Judge Control
+        </div>
+    </div>
+
+    <!-- Student Help Desk Modal -->
+    <div class="modal-overlay" id="studentHelpModal" style="display:none; align-items:center; justify-content:center; z-index:1100;">
+        <div class="modal-card" style="max-width: 580px; text-align: left; background:linear-gradient(145deg, #0d1428, #161230); border-color: rgba(139, 92, 246, 0.4); border-radius:22px; padding:2rem;">
+            <div style="display:flex; align-items:center; justify-content:space-between; margin-bottom:1.5rem; border-bottom:1px solid rgba(255,255,255,0.08); padding-bottom:0.75rem;">
+                <h2 style="font-size:1.35rem; font-weight:900; color:#fff; display:flex; align-items:center; gap:0.5rem;">
+                    <span style="color:#fbbf24;">❓</span> STUDENT PARTICIPANT GUIDE
+                </h2>
+                <button type="button" class="btn btn-secondary" onclick="closeStudentHelpDesk()" style="padding:0.35rem 0.85rem; font-weight:700;">✕</button>
+            </div>
+            <div style="display:flex; flex-direction:column; gap:1.15rem; color:#cbd5e1; font-size:0.92rem; line-height:1.6;">
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:1rem 1.25rem; border-radius:12px;">
+                    <h4 style="color:#60a5fa; margin-bottom:0.3rem; font-weight:800;">1. CHOOSING YOUR BOX</h4>
+                    <p>When it is your turn, tap any unlocked number box on the grid to choose your question.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:1rem 1.25rem; border-radius:12px;">
+                    <h4 style="color:#c084fc; margin-bottom:0.3rem; font-weight:800;">2. LISTENING &amp; TYPING</h4>
+                    <p>Listen closely to the audio pronunciation played by the teacher. Type your spelling into the box and click <strong>SUBMIT SPELLING</strong>.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.08); padding:1rem 1.25rem; border-radius:12px;">
+                    <h4 style="color:#fbbf24; margin-bottom:0.3rem; font-weight:800;">3. ORAL MODE</h4>
+                    <p>If oral spelling is active, you don't need to type—stand up and spell the word out loud to the judge.</p>
+                </div>
             </div>
         </div>
     </div>
@@ -190,5 +204,16 @@
     <script src="/socket.io/socket.io.js"></script>
     <script src="/js/audio.js"></script>
     <script src="/js/student.js"></script>
+    <script>
+        function openStudentHelpDesk() {
+            document.getElementById('studentHelpModal').style.display = 'flex';
+        }
+        function closeStudentHelpDesk() {
+            document.getElementById('studentHelpModal').style.display = 'none';
+        }
+        document.getElementById('studentHelpModal').addEventListener('click', (e) => {
+            if (e.target.id === 'studentHelpModal') closeStudentHelpDesk();
+        });
+    </script>
 </body>
 </html>

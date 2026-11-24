@@ -17,20 +17,18 @@
          ============================================= -->
     <div class="setup-overlay" id="setupOverlay">
         <div class="setup-modal">
-            <div class="setup-modal-title">📚 Classroom Learning Mode</div>
-            <p class="setup-modal-sub">Configure the session for your Smart Board. All settings can be changed mid-session.</p>
+            <div class="setup-modal-title" style="font-size:1.45rem;font-weight:900;background:linear-gradient(135deg,#ffffff,#c084fc,#fbbf24);-webkit-background-clip:text;-webkit-text-fill-color:transparent;letter-spacing:0.04em;text-transform:uppercase;">📚 CLASSROOM SMART BOARD SETUP</div>
 
             <!-- STUDENT LIST -->
-            <div class="setup-section-label">👥 Student List</div>
+            <div class="setup-section-label" style="margin-top:1.25rem;">👥 STUDENT PARTICIPANTS</div>
             <div class="setup-form-row" style="margin-bottom:0.5rem;">
                 <label class="setup-upload-btn" id="studentUploadLabel">
                     📁 Upload Excel (.xlsx)
                     <input type="file" id="studentFileInput" accept=".xlsx,.xls,.csv" style="display:none;">
                 </label>
-                <span style="color:#64748b; font-size:0.85rem; font-weight:600;">or type names below</span>
             </div>
             <div class="setup-upload-status" id="studentUploadStatus">No file selected</div>
-            <textarea class="student-names-textarea" id="studentNamesInput" placeholder="Type one name per line:&#10;Arun Kumar&#10;Priya Singh&#10;Mohammed Ali&#10;..."></textarea>
+            <textarea class="student-names-textarea" id="studentNamesInput" placeholder="Type student names (one per line)..."></textarea>
 
             <!-- WORD BANK -->
             <div class="setup-section-label">📖 Word Bank & Grade</div>
@@ -101,7 +99,7 @@
     <header class="app-header">
         <a href="/" class="app-brand">
             <img src="/logo.png" alt="Alpha.bet Logo" class="app-logo">
-            <div class="app-title">ALPHA<span>.BET</span> 2026</div>
+            <div class="app-title">ALPHA<span style="color:#fbbf24;">.BET</span> 2026</div>
         </a>
         <div class="header-status">
             <div class="classroom-header-badge">
@@ -111,6 +109,9 @@
             <div class="role-badge" style="background:rgba(139,92,246,0.15);border-color:#8b5cf6;color:#c4b5fd;font-family:var(--font-mono);font-size:0.72rem;letter-spacing:0.15em;" id="sessionGradeBadge">
                 Grade: ALL
             </div>
+            <button type="button" class="btn-helpdesk" onclick="openClassroomHelpDesk()" style="display:inline-flex;align-items:center;gap:0.4rem;background:linear-gradient(135deg,rgba(139,92,246,0.2),rgba(59,130,246,0.2));border:1px solid rgba(139,92,246,0.5);color:#f1f5f9;padding:0.4rem 0.9rem;border-radius:999px;font-size:0.75rem;font-weight:800;cursor:pointer;margin-left:0.5rem;">
+                <span style="color:#fbbf24;">❓</span> HELP
+            </button>
         </div>
     </header>
 
@@ -253,8 +254,8 @@
                     <div class="meaning-check-label">
                         💬 ROUND 2 — Meaning Check
                     </div>
-                    <div class="meaning-hint-text" id="meaningHintText">
-                        Student says the meaning aloud. Teacher marks it:
+                    <div class="meaning-hint-text" id="meaningHintText" style="font-weight:800;letter-spacing:0.04em;">
+                        TEACHER EVALUATION (MEANING):
                     </div>
                     <div class="meaning-buttons-row">
                         <button class="btn-meaning-correct" id="meaningCorrectBtn">
@@ -306,7 +307,7 @@
 
             <!-- If Round 2: Meaning teacher assessment buttons -->
             <div class="verdict-meaning-actions hidden" id="verdictModalMeaningActions">
-                <div class="verdict-meaning-prompt">💬 Teacher: Did student explain the meaning correctly?</div>
+                <div class="verdict-meaning-prompt" style="font-weight:800;letter-spacing:0.04em;">TEACHER EVALUATION: ORAL MEANING</div>
                 <div class="meaning-buttons-row" style="margin-top:0.6rem;">
                     <button type="button" class="btn-meaning-correct" id="modalMeaningCorrectBtn">✅ Meaning Correct (+1)</button>
                     <button type="button" class="btn-meaning-wrong" id="modalMeaningWrongBtn">❌ Meaning Wrong (+0)</button>
@@ -386,8 +387,49 @@
     <input type="file" id="hiddenStudentInput" accept=".xlsx,.xls,.csv" style="display:none;">
     <input type="file" id="hiddenWordInput"    accept=".xlsx,.xls,.csv" style="display:none;">
 
+    <!-- Classroom Help Desk Modal -->
+    <div class="scoreboard-overlay hidden" id="classroomHelpModal">
+        <div class="scoreboard-modal" style="max-width:680px;background:linear-gradient(145deg,#0d1428,#161230);border:1px solid rgba(139,92,246,0.4);border-radius:22px;padding:2rem;">
+            <div class="scoreboard-header" style="border-bottom:1px solid rgba(255,255,255,0.08);padding-bottom:1rem;margin-bottom:1.5rem;">
+                <div class="scoreboard-title" style="font-size:1.3rem;font-weight:900;color:#fff;display:flex;align-items:center;gap:0.5rem;">
+                    <span style="color:#fbbf24;">❓</span> CLASSROOM SMART BOARD GUIDE
+                </div>
+                <button type="button" class="btn btn-secondary" onclick="closeClassroomHelpDesk()" style="padding:0.4rem 0.9rem;font-weight:700;">✕ Close</button>
+            </div>
+            <div style="display:flex;flex-direction:column;gap:1.25rem;color:#cbd5e1;font-size:0.95rem;line-height:1.6;">
+                <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:1.2rem;border-radius:14px;">
+                    <h4 style="color:#60a5fa;margin-bottom:0.4rem;font-size:1rem;font-weight:800;">1. STARTING A SESSION</h4>
+                    <p>Enter or upload your student roster and select the desired Grade filter (or All Grades). Click <strong>START SESSION</strong>.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:1.2rem;border-radius:14px;">
+                    <h4 style="color:#c084fc;margin-bottom:0.4rem;font-size:1rem;font-weight:800;">2. WORD SELECTION &amp; AUDIO</h4>
+                    <p>The student whose turn it is selects any unopened box from the 20-word grid. The system automatically plays high-clarity pronunciation audio.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:1.2rem;border-radius:14px;">
+                    <h4 style="color:#fbbf24;margin-bottom:0.4rem;font-size:1rem;font-weight:800;">3. SPELLING &amp; SCORING</h4>
+                    <p>The student types the spelling or spells aloud. If Round 2 is enabled, the teacher evaluates the oral meaning. Points are automatically recorded.</p>
+                </div>
+                <div style="background:rgba(255,255,255,0.04);border:1px solid rgba(255,255,255,0.08);padding:1.2rem;border-radius:14px;">
+                    <h4 style="color:#4ade80;margin-bottom:0.4rem;font-size:1rem;font-weight:800;">4. EXPORTING RESULTS</h4>
+                    <p>Click <strong>🏆 Scoreboard</strong> or <strong>📥 Download Scores</strong> on the sidebar anytime to view rank lists and save Excel/CSV reports.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Scripts -->
     <script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
     <script src="/js/classroom.js"></script>
+    <script>
+        function openClassroomHelpDesk() {
+            document.getElementById('classroomHelpModal').classList.remove('hidden');
+        }
+        function closeClassroomHelpDesk() {
+            document.getElementById('classroomHelpModal').classList.add('hidden');
+        }
+        document.getElementById('classroomHelpModal').addEventListener('click', (e) => {
+            if (e.target.id === 'classroomHelpModal') closeClassroomHelpDesk();
+        });
+    </script>
 </body>
 </html>

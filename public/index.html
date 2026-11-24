@@ -7,406 +7,882 @@
     <link rel="stylesheet" href="/css/main.css">
     <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>⚡</text></svg>">
     <style>
+        :root {
+            --theme-blue: #3b82f6;
+            --theme-blue-glow: rgba(59, 130, 246, 0.4);
+            --theme-purple: #8b5cf6;
+            --theme-purple-glow: rgba(139, 92, 246, 0.4);
+            --theme-yellow: #fbbf24;
+            --theme-yellow-glow: rgba(251, 191, 36, 0.35);
+        }
+
         .hub-container {
-            max-width: 1100px;
+            max-width: 1140px;
             margin: 0 auto;
-            padding: 3rem 2rem 5rem;
+            padding: 2.5rem 1.5rem 5rem;
             display: flex;
             flex-direction: column;
             align-items: center;
             position: relative;
             z-index: 10;
         }
+
+        /* Top Bar Actions */
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn-helpdesk {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.2), rgba(59, 130, 246, 0.2));
+            border: 1px solid rgba(139, 92, 246, 0.5);
+            color: #f1f5f9;
+            padding: 0.55rem 1.2rem;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 800;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 0 15px rgba(139, 92, 246, 0.2);
+        }
+
+        .btn-helpdesk:hover {
+            background: linear-gradient(135deg, rgba(139, 92, 246, 0.4), rgba(59, 130, 246, 0.4));
+            border-color: var(--theme-purple);
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.45);
+            transform: translateY(-2px);
+            color: #ffffff;
+        }
+
+        .btn-helpdesk .icon {
+            font-size: 1rem;
+            color: var(--theme-yellow);
+        }
+
+        /* Hero */
         .hub-hero {
             text-align: center;
-            margin-bottom: 3.5rem;
+            margin-bottom: 2.75rem;
         }
+
         .hub-badge {
             display: inline-flex;
             align-items: center;
             gap: 0.6rem;
-            padding: 0.5rem 1.4rem;
+            padding: 0.45rem 1.25rem;
             border-radius: 999px;
-            background: rgba(0, 240, 255, 0.1);
-            border: 1px solid var(--primary-cyan);
-            color: var(--primary-cyan);
-            font-size: 0.85rem;
-            font-weight: 800;
-            letter-spacing: 0.15em;
+            background: linear-gradient(90deg, rgba(59, 130, 246, 0.15), rgba(139, 92, 246, 0.15));
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            color: #c084fc;
+            font-size: 0.8rem;
+            font-weight: 900;
+            letter-spacing: 0.16em;
             text-transform: uppercase;
-            margin-bottom: 1.5rem;
-            box-shadow: 0 0 20px rgba(0, 240, 255, 0.25);
+            margin-bottom: 1.25rem;
+            box-shadow: 0 0 25px rgba(139, 92, 246, 0.25);
         }
+
         .hub-title {
-            font-size: 3.5rem;
+            font-size: 3.4rem;
             font-weight: 900;
-            letter-spacing: 0.12em;
-            font-style: italic;
-            color: #ffffff;
+            letter-spacing: 0.08em;
             text-transform: uppercase;
-            margin-bottom: 0.75rem;
-            text-shadow: 0 0 30px rgba(59, 130, 246, 0.4);
+            margin-bottom: 0.5rem;
+            background: linear-gradient(135deg, #ffffff 20%, #93c5fd 50%, #c084fc 80%, #fbbf24 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            filter: drop-shadow(0 0 35px rgba(139, 92, 246, 0.35));
         }
-        .hub-desc {
-            font-size: 1.2rem;
-            color: var(--text-secondary);
-            max-width: 680px;
-            margin: 0 auto;
-            line-height: 1.6;
-        }
-        
-        /* Competition Code Section */
-        .competition-section {
+
+        /* Dual Action Grid */
+        .action-cards-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.75rem;
             width: 100%;
-            max-width: 600px;
-            margin-bottom: 3rem;
+            max-width: 980px;
+            margin-bottom: 2.75rem;
         }
-        .competition-card {
-            background: rgba(14, 23, 48, 0.75);
-            border: 1px solid var(--border-accent);
-            border-radius: 24px;
-            padding: 2.5rem;
+
+        .action-card {
+            background: linear-gradient(145deg, rgba(14, 22, 45, 0.85), rgba(20, 16, 48, 0.85));
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            border-radius: 22px;
+            padding: 2.25rem;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+            transition: all 0.3s ease;
         }
+
+        .action-card:hover {
+            border-color: rgba(59, 130, 246, 0.6);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px var(--theme-purple-glow);
+            transform: translateY(-3px);
+        }
+
+        .action-card.card-join {
+            border-color: rgba(59, 130, 246, 0.35);
+        }
+        .action-card.card-join:hover {
+            border-color: var(--theme-blue);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px var(--theme-blue-glow);
+        }
+
+        .action-card.card-create {
+            border-color: rgba(139, 92, 246, 0.35);
+        }
+        .action-card.card-create:hover {
+            border-color: var(--theme-purple);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6), 0 0 30px var(--theme-purple-glow);
+        }
+
+        .card-header-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-tag {
+            font-size: 0.72rem;
+            font-weight: 900;
+            letter-spacing: 0.14em;
+            text-transform: uppercase;
+            padding: 0.3rem 0.85rem;
+            border-radius: 999px;
+        }
+
+        .tag-blue {
+            background: rgba(59, 130, 246, 0.18);
+            border: 1px solid rgba(59, 130, 246, 0.4);
+            color: #60a5fa;
+        }
+
+        .tag-purple {
+            background: rgba(139, 92, 246, 0.18);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            color: #c084fc;
+        }
+
         .section-title {
-            font-size: 1.4rem;
+            font-size: 1.35rem;
             font-weight: 900;
             color: #ffffff;
-            margin-bottom: 0.5rem;
             display: flex;
             align-items: center;
             gap: 0.75rem;
+            letter-spacing: 0.03em;
         }
-        .section-subtitle {
-            color: #94a3b8;
-            margin-bottom: 2rem;
+
+        .section-title .icon-glow {
+            font-size: 1.4rem;
+            filter: drop-shadow(0 0 8px currentColor);
         }
+
         .code-input-group {
             display: flex;
-            gap: 1rem;
-            margin-bottom: 1.5rem;
+            gap: 0.85rem;
+            margin-top: auto;
         }
+
         .code-input {
             flex: 1;
-            background: rgba(6, 9, 19, 0.9);
-            border: 1px solid var(--border-accent);
-            border-radius: 12px;
-            padding: 1rem 1.5rem;
+            background: rgba(7, 11, 25, 0.95);
+            border: 2px solid rgba(59, 130, 246, 0.35);
+            border-radius: 14px;
+            padding: 1rem 1.25rem;
             color: #ffffff;
             font-size: 1.5rem;
             font-weight: 900;
             font-family: var(--font-mono);
-            letter-spacing: 0.3em;
+            letter-spacing: 0.25em;
             text-transform: uppercase;
             outline: none;
-            transition: border-color 0.2s, box-shadow 0.2s;
+            transition: all 0.25s ease;
         }
+
         .code-input:focus {
-            border-color: var(--primary-cyan);
-            box-shadow: 0 0 0 3px rgba(0, 240, 255, 0.15);
+            border-color: var(--theme-blue);
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.2), 0 0 20px var(--theme-blue-glow);
         }
-        .btn-large {
-            padding: 1rem 2rem;
-            font-size: 1.1rem;
+
+        .btn-theme-blue {
+            background: linear-gradient(135deg, #2563eb, #3b82f6);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            padding: 1rem 1.75rem;
+            font-size: 1.05rem;
             font-weight: 900;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px rgba(37, 99, 235, 0.4);
             white-space: nowrap;
         }
-        
-        .divider {
+
+        .btn-theme-blue:hover {
+            background: linear-gradient(135deg, #1d4ed8, #2563eb);
+            box-shadow: 0 6px 25px rgba(37, 99, 235, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .btn-theme-purple {
+            background: linear-gradient(135deg, #7c3aed, #9333ea);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            border-radius: 14px;
+            padding: 1rem 1.75rem;
+            font-size: 1.05rem;
+            font-weight: 900;
+            letter-spacing: 0.05em;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            box-shadow: 0 4px 20px rgba(124, 58, 237, 0.4);
+            width: 100%;
+        }
+
+        .btn-theme-purple:hover {
+            background: linear-gradient(135deg, #6d28d9, #7c3aed);
+            box-shadow: 0 6px 25px rgba(124, 58, 237, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .create-form-fields {
+            display: flex;
+            gap: 0.85rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .custom-input {
+            background: rgba(7, 11, 25, 0.95);
+            border: 2px solid rgba(139, 92, 246, 0.35);
+            border-radius: 14px;
+            padding: 0.9rem 1.15rem;
+            color: #ffffff;
+            font-size: 0.95rem;
+            font-weight: 700;
+            outline: none;
+            transition: all 0.25s ease;
+            flex: 1;
+        }
+
+        .custom-input:focus {
+            border-color: var(--theme-purple);
+            box-shadow: 0 0 0 3px rgba(139, 92, 246, 0.2), 0 0 20px var(--theme-purple-glow);
+        }
+
+        /* Active Competitions */
+        .active-section-wrapper {
+            width: 100%;
+            max-width: 980px;
+            margin-bottom: 2.5rem;
+        }
+
+        .section-header-bar {
             display: flex;
             align-items: center;
-            gap: 1rem;
-            margin: 1.5rem 0;
-            color: #64748b;
+            justify-content: space-between;
+            margin-bottom: 1.25rem;
+            padding-bottom: 0.75rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .badge-count {
+            background: rgba(251, 191, 36, 0.15);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+            color: var(--theme-yellow);
+            font-family: var(--font-mono);
             font-size: 0.85rem;
-            font-weight: 700;
+            font-weight: 800;
+            padding: 0.25rem 0.75rem;
+            border-radius: 999px;
         }
-        .divider::before, .divider::after {
-            content: '';
-            flex: 1;
-            height: 1px;
-            background: var(--border-subtle);
-        }
-        
-        .create-form {
-            display: flex;
-            flex-direction: column;
-            gap: 1rem;
-        }
-        .form-row {
-            display: flex;
-            gap: 1rem;
-        }
-        .form-row .text-input-field {
-            flex: 1;
-        }
-        
-        /* Active Competitions */
-        .active-competitions {
-            width: 100%;
-            max-width: 900px;
-        }
+
         .competitions-list {
             display: grid;
-            grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
             gap: 1.25rem;
         }
+
         .competition-item {
-            background: linear-gradient(145deg, rgba(14, 23, 48, 0.9), rgba(10, 18, 42, 0.95));
-            border: 1px solid var(--border-accent);
-            border-radius: 20px;
-            padding: 2rem;
+            background: linear-gradient(145deg, rgba(13, 20, 42, 0.95), rgba(18, 14, 40, 0.95));
+            border: 1px solid rgba(139, 92, 246, 0.25);
+            border-radius: 18px;
+            padding: 1.5rem;
             display: flex;
             flex-direction: column;
-            gap: 1.25rem;
-            transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+            gap: 1rem;
+            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             position: relative;
-            overflow: hidden;
         }
-        .competition-item::before {
-            content: '';
-            position: absolute;
-            top: 0; left: 0; right: 0; height: 3px;
-            background: linear-gradient(90deg, transparent, var(--primary-cyan), transparent);
-            opacity: 0;
-            transition: opacity 0.3s ease;
-        }
+
         .competition-item:hover {
-            border-color: var(--primary-cyan);
-            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.5), 0 0 40px rgba(0, 240, 255, 0.15);
-            transform: translateY(-4px);
+            border-color: var(--theme-yellow);
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.6), 0 0 25px var(--theme-yellow-glow);
+            transform: translateY(-3px);
         }
-        .competition-item:hover::before {
-            opacity: 1;
-        }
-        .competition-item:hover {
-            border-color: var(--primary-cyan);
-            box-shadow: 0 10px 30px rgba(0, 240, 255, 0.1);
-        }
+
         .comp-header {
             display: flex;
             align-items: center;
             justify-content: space-between;
         }
+
         .comp-code {
-            font-size: 1.75rem;
+            font-size: 1.6rem;
             font-weight: 900;
             font-family: var(--font-mono);
-            color: var(--primary-cyan);
-            letter-spacing: 0.25em;
-            text-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+            color: var(--theme-yellow);
+            letter-spacing: 0.2em;
+            text-shadow: 0 0 18px var(--theme-yellow-glow);
         }
+
         .btn-delete-comp {
-            background: rgba(239, 68, 68, 0.15);
-            border: 1px solid rgba(239, 68, 68, 0.4);
+            background: rgba(239, 68, 68, 0.12);
+            border: 1px solid rgba(239, 68, 68, 0.35);
             color: #ef4444;
-            font-size: 1rem;
-            font-weight: 700;
-            width: 32px;
-            height: 32px;
+            font-size: 0.95rem;
+            width: 30px;
+            height: 30px;
             border-radius: 8px;
             cursor: pointer;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: all 0.2s;
-            line-height: 1;
         }
+
         .btn-delete-comp:hover {
             background: #ef4444;
             color: #ffffff;
-            border-color: #ef4444;
             transform: scale(1.1);
         }
+
         .comp-name {
-            font-size: 1.1rem;
-            font-weight: 700;
+            font-size: 1.05rem;
+            font-weight: 800;
             color: #ffffff;
-            letter-spacing: 0.02em;
         }
+
         .comp-meta {
             display: flex;
-            flex-wrap: wrap;
-            gap: 1rem 1.5rem;
-            font-size: 0.8rem;
+            gap: 1rem;
+            font-size: 0.78rem;
             color: #94a3b8;
             font-family: var(--font-mono);
             padding-top: 0.5rem;
-            border-top: 1px solid var(--border-subtle);
+            border-top: 1px solid rgba(255, 255, 255, 0.06);
         }
+
         .comp-meta span {
-            display: flex;
-            align-items: center;
-            gap: 0.4rem;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 0.2rem 0.6rem;
+            border-radius: 6px;
         }
-        .comp-actions {
-            display: flex;
+
+        .comp-actions-bar {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr 1fr;
             gap: 0.5rem;
-            margin-top: auto;
-            padding-top: 0.5rem;
+            margin-top: 0.25rem;
         }
-        .comp-actions .btn {
-            flex: 1;
-            font-size: 0.85rem;
-            padding: 0.75rem 1rem;
-            font-weight: 800;
-        }
-        
-        .empty-state {
+
+        .btn-comp-action {
+            padding: 0.65rem 0.5rem;
+            font-size: 0.8rem;
+            font-weight: 900;
+            border-radius: 10px;
             text-align: center;
-            padding: 4rem 2rem;
-            color: #64748b;
+            text-decoration: none;
+            transition: all 0.2s ease;
         }
-        .empty-state .icon {
-            font-size: 4rem;
-            margin-bottom: 1.5rem;
-            opacity: 0.4;
+
+        .btn-action-control {
+            background: linear-gradient(135deg, #7c3aed, #6366f1);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(124, 58, 237, 0.3);
         }
-        .empty-state p {
-            font-size: 1.1rem;
-            font-weight: 500;
+        .btn-action-control:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(124, 58, 237, 0.5);
+            color: #fff;
         }
-        
-        .simulation-studio {
+
+        .btn-action-display {
+            background: rgba(59, 130, 246, 0.15);
+            color: #60a5fa;
+            border: 1px solid rgba(59, 130, 246, 0.4);
+        }
+        .btn-action-display:hover {
+            background: rgba(59, 130, 246, 0.3);
+            color: #ffffff;
+            border-color: #60a5fa;
+        }
+
+        .btn-action-student {
+            background: rgba(251, 191, 36, 0.12);
+            color: var(--theme-yellow);
+            border: 1px solid rgba(251, 191, 36, 0.4);
+        }
+        .btn-action-student:hover {
+            background: rgba(251, 191, 36, 0.25);
+            color: #ffffff;
+            border-color: var(--theme-yellow);
+        }
+
+        /* Mode Banners (Classroom & Simulator) */
+        .mode-banners-grid {
             width: 100%;
-            max-width: 900px;
-            margin-top: 2rem;
-            padding-top: 2rem;
-            border-top: 1px solid var(--border-subtle);
+            max-width: 980px;
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.25rem;
         }
-        
-        .simulation-studio {
-            width: 100%;
-            max-width: 900px;
-            margin-top: 2rem;
-            padding-top: 2rem;
-            border-top: 1px solid var(--border-subtle);
-        }
-        .simulation-banner {
-            width: 100%;
-            background: linear-gradient(135deg, rgba(99, 102, 241, 0.15), rgba(139, 92, 246, 0.1));
-            border: 1px solid rgba(139, 92, 246, 0.4);
-            border-radius: 20px;
-            padding: 2rem 2.5rem;
+
+        .mode-banner-card {
+            background: linear-gradient(145deg, rgba(16, 24, 50, 0.8), rgba(24, 16, 45, 0.8));
+            border-radius: 18px;
+            padding: 1.5rem 1.75rem;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.4);
+            transition: all 0.3s ease;
         }
-        @media (max-width: 950px) {
-            .cards-grid {
+
+        .mode-classroom {
+            border: 1px solid rgba(16, 185, 129, 0.4);
+        }
+        .mode-classroom:hover {
+            border-color: #10b981;
+            box-shadow: 0 10px 30px rgba(16, 185, 129, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .mode-simulator {
+            border: 1px solid rgba(59, 130, 246, 0.4);
+        }
+        .mode-simulator:hover {
+            border-color: #3b82f6;
+            box-shadow: 0 10px 30px rgba(59, 130, 246, 0.25);
+            transform: translateY(-2px);
+        }
+
+        .banner-title {
+            font-size: 1.15rem;
+            font-weight: 900;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.6rem;
+        }
+
+        .btn-mode {
+            padding: 0.75rem 1.35rem;
+            font-size: 0.85rem;
+            font-weight: 900;
+            border-radius: 12px;
+            text-decoration: none;
+            white-space: nowrap;
+            transition: all 0.2s ease;
+        }
+
+        .btn-mode-classroom {
+            background: linear-gradient(135deg, #10b981, #059669);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(16, 185, 129, 0.35);
+        }
+        .btn-mode-classroom:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        .btn-mode-sim {
+            background: linear-gradient(135deg, #3b82f6, #2563eb);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 0 4px 15px rgba(59, 130, 246, 0.35);
+        }
+        .btn-mode-sim:hover {
+            background: linear-gradient(135deg, #2563eb, #1d4ed8);
+            color: #fff;
+            transform: translateY(-2px);
+        }
+
+        /* ============================================================
+           HELP DESK MODAL
+           ============================================================ */
+        .helpdesk-backdrop {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(3, 7, 18, 0.85);
+            backdrop-filter: blur(12px);
+            z-index: 1000;
+            align-items: center;
+            justify-content: center;
+            padding: 1.5rem;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        .helpdesk-modal {
+            background: linear-gradient(145deg, #0d1428, #161230);
+            border: 1px solid rgba(139, 92, 246, 0.4);
+            border-radius: 24px;
+            max-width: 820px;
+            width: 100%;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 25px 60px rgba(0, 0, 0, 0.8), 0 0 40px rgba(139, 92, 246, 0.3);
+            overflow: hidden;
+        }
+
+        .helpdesk-header {
+            padding: 1.5rem 2rem;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.02);
+        }
+
+        .helpdesk-header h2 {
+            font-size: 1.4rem;
+            font-weight: 900;
+            color: #ffffff;
+            display: flex;
+            align-items: center;
+            gap: 0.65rem;
+        }
+
+        .btn-close-modal {
+            background: rgba(255, 255, 255, 0.08);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            color: #94a3b8;
+            font-size: 1.1rem;
+            width: 36px;
+            height: 36px;
+            border-radius: 10px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.2s;
+        }
+
+        .btn-close-modal:hover {
+            background: rgba(239, 68, 68, 0.2);
+            border-color: #ef4444;
+            color: #ffffff;
+        }
+
+        .helpdesk-nav {
+            display: flex;
+            gap: 0.5rem;
+            padding: 1rem 2rem;
+            background: rgba(0, 0, 0, 0.2);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.06);
+            overflow-x: auto;
+        }
+
+        .tab-btn {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            padding: 0.6rem 1.1rem;
+            border-radius: 10px;
+            font-weight: 800;
+            font-size: 0.85rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            white-space: nowrap;
+        }
+
+        .tab-btn:hover {
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.05);
+        }
+
+        .tab-btn.active {
+            color: var(--theme-yellow);
+            background: rgba(251, 191, 36, 0.12);
+            border: 1px solid rgba(251, 191, 36, 0.3);
+        }
+
+        .helpdesk-body {
+            padding: 2rem;
+            overflow-y: auto;
+            flex: 1;
+            color: #cbd5e1;
+            font-size: 0.95rem;
+            line-height: 1.7;
+        }
+
+        .help-panel {
+            display: none;
+        }
+        .help-panel.active {
+            display: block;
+            animation: fadeIn 0.25s ease-out;
+        }
+
+        .help-step-box {
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            border-radius: 14px;
+            padding: 1.25rem 1.5rem;
+            margin-bottom: 1.25rem;
+        }
+
+        .help-step-box h4 {
+            color: #ffffff;
+            font-size: 1.1rem;
+            margin-bottom: 0.4rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .help-step-box h4 .step-num {
+            background: linear-gradient(135deg, var(--theme-purple), var(--theme-blue));
+            color: #fff;
+            width: 26px;
+            height: 26px;
+            border-radius: 50%;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.8rem;
+            font-weight: 900;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.97); }
+            to { opacity: 1; transform: scale(1); }
+        }
+
+        @media (max-width: 860px) {
+            .action-cards-grid, .mode-banners-grid {
                 grid-template-columns: 1fr;
             }
             .hub-title {
-                font-size: 2.5rem;
+                font-size: 2.3rem;
             }
-            .form-row {
+            .create-form-fields {
                 flex-direction: column;
             }
         }
     </style>
 </head>
 <body>
-    <div class="bg-orb bg-orb-1"></div>
-    <div class="bg-orb bg-orb-2"></div>
+    <div class="bg-orb bg-orb-1" style="background: radial-gradient(circle, rgba(139, 92, 246, 0.25) 0%, transparent 70%);"></div>
+    <div class="bg-orb bg-orb-2" style="background: radial-gradient(circle, rgba(59, 130, 246, 0.25) 0%, transparent 70%);"></div>
 
     <header class="app-header">
         <a href="/" class="app-brand">
             <img src="/logo.png" alt="Alpha.bet Logo" class="app-logo">
-            <div class="app-title">ALPHA<span>.BET</span> 2026</div>
+            <div class="app-title" style="letter-spacing: 0.05em;">ALPHA<span style="color: var(--theme-yellow);">.BET</span> 2026</div>
         </a>
-        <div class="header-status">
-            <span style="font-size: 0.8rem; color: #64748b; font-weight: 700;">Multi-Competition Mode</span>
+        <div class="header-actions">
+            <button class="btn-helpdesk" onclick="openHelpDesk()">
+                <span class="icon">❓</span> HELP DESK
+            </button>
         </div>
     </header>
 
     <main class="hub-container">
+        <!-- Hero Header -->
         <div class="hub-hero">
             <div class="hub-badge">
-                <span class="status-dot"></span>
-                OFFICIAL COMPETITION ARCHITECTURE
+                <span class="status-dot" style="background: var(--theme-yellow); box-shadow: 0 0 10px var(--theme-yellow);"></span>
+                ALPHA.BET 2026 COMPETITION COMMAND HUB
             </div>
-            <h1 class="hub-title">ALPHA.BET 2026 COMPETITION</h1>
-            <p class="hub-desc">
-                Role-separated live spelling competition network. Run multiple competitions simultaneously with unique codes.
-            </p>
+            <h1 class="hub-title">SPELLING ARENA</h1>
         </div>
 
-        <!-- Join/Create Competition -->
-        <div class="competition-section">
-            <div class="competition-card">
-                <div class="section-title">
-                    <span>🔐</span> Join Existing Competition
+        <!-- Core Action Hub (Join or Create) -->
+        <div class="action-cards-grid">
+            <!-- Join Card -->
+            <div class="action-card card-join">
+                <div class="card-header-bar">
+                    <span class="card-tag tag-blue">STUDENT &amp; PARTICIPANT</span>
                 </div>
-                <p class="section-subtitle">Enter a 6-character competition code to join an active competition</p>
+                <div class="section-title" style="margin-bottom: 1.5rem;">
+                    <span class="icon-glow" style="color: var(--theme-blue);">🔑</span> ENTER COMPETITION CODE
+                </div>
                 <div class="code-input-group">
                     <input type="text" id="joinCodeInput" class="code-input" placeholder="ABC123" maxlength="6" style="text-align: center;">
-                    <button id="joinCompetitionBtn" class="btn btn-primary btn-large">Join</button>
+                    <button id="joinCompetitionBtn" class="btn-theme-blue">JOIN</button>
                 </div>
-                <div class="divider">OR</div>
-                
-                <div class="section-title" style="margin-bottom: 1rem;">
-                    <span>✨</span> Create New Competition
+            </div>
+
+            <!-- Create Card -->
+            <div class="action-card card-create">
+                <div class="card-header-bar">
+                    <span class="card-tag tag-purple">TEACHER &amp; ORGANIZER</span>
                 </div>
-                <p class="section-subtitle">Start a fresh competition with auto-generated or custom code</p>
-                <form id="createCompetitionForm" class="create-form">
-                    <div class="form-row">
-                        <input type="text" id="customCodeInput" class="text-input-field" placeholder="Custom code (optional, 6 chars)" maxlength="6" style="text-transform: uppercase;">
-                        <input type="text" id="compNameInput" class="text-input-field" placeholder="Competition name (optional)">
+                <div class="section-title" style="margin-bottom: 1.5rem;">
+                    <span class="icon-glow" style="color: var(--theme-purple);">⚡</span> CREATE COMPETITION
+                </div>
+                <form id="createCompetitionForm">
+                    <div class="create-form-fields">
+                        <input type="text" id="customCodeInput" class="custom-input" placeholder="CODE (OPTIONAL)" maxlength="6" style="text-transform: uppercase;">
+                        <input type="text" id="compNameInput" class="custom-input" placeholder="NAME (OPTIONAL)">
                     </div>
-                    <button type="submit" class="btn btn-success btn-large">Create Competition</button>
+                    <button type="submit" class="btn-theme-purple">CREATE NEW COMPETITION</button>
                 </form>
             </div>
         </div>
 
-        <!-- Active Competitions List -->
-        <div class="competition-section active-competitions">
-            <div class="section-title">
-                <span>📋</span> Active Competitions
+        <!-- Active Competitions -->
+        <div class="active-section-wrapper">
+            <div class="section-header-bar">
+                <div class="section-title">
+                    <span class="icon-glow" style="color: var(--theme-yellow);">📋</span> ACTIVE COMPETITIONS
+                </div>
+                <span class="badge-count" id="activeCountBadge">0 ACTIVE</span>
             </div>
             <div class="competitions-list" id="competitionsList">
                 <div class="empty-state">
                     <div class="icon">📭</div>
-                    <p>No active competitions. Create one above or join with a code.</p>
+                    <p>No active competitions created yet.</p>
                 </div>
             </div>
         </div>
 
-        <!-- Simulation Studio -->
-        <div class="simulation-studio">
-            <div class="simulation-banner">
-                <div>
-                    <h3 style="font-size: 1.3rem; font-weight: 900; color: #ffffff; margin-bottom: 0.3rem;">
-                        ⚡ Interactive 3-Panel Simulation Studio
-                    </h3>
-                    <p style="font-size: 0.95rem; color: #94a3b8;">
-                        Test and rehearse the entire flow (Student ➔ Teacher ➔ Display) synchronized in a single browser window.
-                    </p>
+        <!-- Direct Modes (Classroom & Simulator) -->
+        <div class="mode-banners-grid">
+            <div class="mode-banner-card mode-classroom">
+                <div class="banner-title">
+                    <span>📚</span> CLASSROOM SMART BOARD
                 </div>
-                <button class="btn btn-primary" onclick="openSimulationPanel('split')">Open 3-in-1 Simulator</button>
+                <a href="/classroom" target="_blank" class="btn-mode btn-mode-classroom">OPEN CLASSROOM</a>
             </div>
 
-            <!-- Classroom Learning Mode Banner -->
-            <div class="simulation-banner" style="margin-top: 1rem; background: linear-gradient(135deg, rgba(34, 197, 94, 0.12), rgba(16, 185, 129, 0.08)); border: 1px solid rgba(34, 197, 94, 0.35);">
-                <div>
-                    <h3 style="font-size: 1.3rem; font-weight: 900; color: #ffffff; margin-bottom: 0.3rem;">
-                        📚 Classroom Smart Board Learning Mode
-                    </h3>
-                    <p style="font-size: 0.95rem; color: #94a3b8;">
-                        Single-panel Android TV mode. Upload students &amp; words, auto-play audio, spelling + meaning scoring with grade filters.
-                    </p>
+            <div class="mode-banner-card mode-simulator">
+                <div class="banner-title">
+                    <span>⚡</span> 3-IN-1 SIMULATOR
                 </div>
-                <a href="/classroom" target="_blank" class="btn" style="background: linear-gradient(135deg, #10b981, #059669); border: none; color: #fff; font-weight: 900; padding: 0.85rem 1.5rem; white-space: nowrap;">
-                    📚 Open Classroom
-                </a>
+                <button class="btn-mode btn-mode-sim" onclick="openSimulationPanel('split')">START SIMULATOR</button>
             </div>
         </div>
     </main>
+
+    <!-- Help Desk Modal -->
+    <div class="helpdesk-backdrop" id="helpDeskModal">
+        <div class="helpdesk-modal">
+            <div class="helpdesk-header">
+                <h2><span>❓</span> ALPHA.BET HELP DESK &amp; USER GUIDE</h2>
+                <button class="btn-close-modal" onclick="closeHelpDesk()">✕</button>
+            </div>
+            <div class="helpdesk-nav">
+                <button class="tab-btn active" onclick="switchHelpTab('overview', this)">Overview</button>
+                <button class="tab-btn" onclick="switchHelpTab('teacher', this)">Teacher / Host Guide</button>
+                <button class="tab-btn" onclick="switchHelpTab('student', this)">Student Guide</button>
+                <button class="tab-btn" onclick="switchHelpTab('display', this)">Big Screen / Display</button>
+                <button class="tab-btn" onclick="switchHelpTab('classroom', this)">Classroom Smart Board</button>
+                <button class="tab-btn" onclick="switchHelpTab('audio', this)">Audio &amp; Sounds</button>
+            </div>
+            <div class="helpdesk-body">
+                <!-- Overview -->
+                <div class="help-panel active" id="tab-overview">
+                    <div class="help-step-box">
+                        <h4><span class="step-num">1</span> Competition Structure</h4>
+                        <p>ALPHA.bet 2026 is a live spelling and vocabulary competition engine that connects Teachers, Students, and Stage Projectors in real time through a unique 6-character code.</p>
+                    </div>
+                    <div class="help-step-box">
+                        <h4><span class="step-num">2</span> The 3 Synchronized Roles</h4>
+                        <p><strong>Control Panel:</strong> Managed by the judge/teacher to start rounds, control the timer, reveal clues, and award scores.<br>
+                        <strong>Display Screen:</strong> Projected on stage for the audience to view the question board, countdown, and leaderboard.<br>
+                        <strong>Student Screen:</strong> Used by active competitors to buzz in and type answers.</p>
+                    </div>
+                </div>
+
+                <!-- Teacher Guide -->
+                <div class="help-panel" id="tab-teacher">
+                    <div class="help-step-box">
+                        <h4><span class="step-num">1</span> Launching a Competition</h4>
+                        <p>Click "Create New Competition" on the home screen. A 6-character code will be generated. Click <strong>Control</strong> to open the Judge console.</p>
+                    </div>
+                    <div class="help-step-box">
+                        <h4><span class="step-num">2</span> Uploading Words &amp; Students</h4>
+                        <p>In the Control panel, upload your custom Excel sheets for students and words or use the built-in word bank.</p>
+                    </div>
+                    <div class="help-step-box">
+                        <h4><span class="step-num">3</span> Managing the Round</h4>
+                        <p>Pick a question from the 20-word grid. Click audio pronunciation, toggle hints, award points for correct spelling, or mark incorrect to pass to next student.</p>
+                    </div>
+                </div>
+
+                <!-- Student Guide -->
+                <div class="help-panel" id="tab-student">
+                    <div class="help-step-box">
+                        <h4><span class="step-num">1</span> Joining from Phone or Laptop</h4>
+                        <p>Students go to <code>https://alpha-bet-quiz-1.onrender.com</code>, enter the 6-character competition code, and click <strong>Join</strong>.</p>
+                    </div>
+                    <div class="help-step-box">
+                        <h4><span class="step-num">2</span> Buzzing &amp; Answering</h4>
+                        <p>When the teacher enables buzzing, hit the big Buzzer button on your screen. Type your spelling and submit before time runs out!</p>
+                    </div>
+                </div>
+
+                <!-- Display Guide -->
+                <div class="help-panel" id="tab-display">
+                    <div class="help-step-box">
+                        <h4><span class="step-num">1</span> Projector Setup</h4>
+                        <p>Open <code>/display/&lt;CODE&gt;</code> on your projector laptop. Press <strong>F11</strong> on your keyboard to enter full-screen presentation mode.</p>
+                    </div>
+                    <div class="help-step-box">
+                        <h4><span class="step-num">2</span> Audience View</h4>
+                        <p>The display screen hides teacher controls and shows live letter reveals, the big circular countdown timer, and dramatic score animations.</p>
+                    </div>
+                </div>
+
+                <!-- Classroom Guide -->
+                <div class="help-panel" id="tab-classroom">
+                    <div class="help-step-box">
+                        <h4><span class="step-num">1</span> Standalone Smart Board Mode</h4>
+                        <p>Ideal for regular classrooms with an interactive touch board or Android TV. Click <strong>Open Classroom</strong> to launch.</p>
+                    </div>
+                    <div class="help-step-box">
+                        <h4><span class="step-num">2</span> Word Category &amp; Grade Selection</h4>
+                        <p>Filter words by Category A (Grades 4-5), Category B (Grades 6-7), or Category C (Grade 8) with instant audio pronunciation and letter reveals.</p>
+                    </div>
+                </div>
+
+                <!-- Audio Guide -->
+                <div class="help-panel" id="tab-audio">
+                    <div class="help-step-box">
+                        <h4><span class="step-num">1</span> Audio Pronunciation</h4>
+                        <p>Audio pronunciations play directly in the browser. Make sure your device volume is unmuted. Modern browsers require one click anywhere on the page to enable sound.</p>
+                    </div>
+                    <div class="help-step-box">
+                        <h4><span class="step-num">2</span> Sound Effects</h4>
+                        <p>Timer ticks, correct answer chimes, wrong answer buzzers, and round change fanfares play automatically to heighten competition excitement.</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
 
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
     <script>
-        // Load active competitions on page load
+        // Load active competitions
         async function loadCompetitions() {
             try {
                 const res = await fetch('/api/competitions');
@@ -419,11 +895,14 @@
 
         function renderCompetitions(comps) {
             const container = document.getElementById('competitionsList');
+            const badge = document.getElementById('activeCountBadge');
+            if (badge) badge.textContent = `${comps.length} ACTIVE`;
+
             if (!comps.length) {
                 container.innerHTML = `
-                    <div class="empty-state">
-                        <div class="icon">📭</div>
-                        <p>No active competitions. Create one above or join with a code.</p>
+                    <div class="empty-state" style="grid-column: 1 / -1; text-align: center; padding: 3rem 1rem; color: #64748b;">
+                        <div style="font-size: 3rem; margin-bottom: 0.5rem; opacity: 0.5;">📭</div>
+                        <p style="font-size: 1rem; font-weight: 700;">No active competitions. Enter or create one above.</p>
                     </div>
                 `;
                 return;
@@ -434,15 +913,15 @@
                         <span class="comp-code">${c.code}</span>
                         <button class="btn-delete-comp" onclick="deleteCompetition('${c.code}')" title="Delete competition">✕</button>
                     </div>
-                    <div class="comp-name">${c.name}</div>
+                    <div class="comp-name">${c.name || 'Competition ' + c.code}</div>
                     <div class="comp-meta">
-                        <span>${c.round}</span>
-                        <span>${c.students} students</span>
+                        <span>ROUND: ${c.round || '1'}</span>
+                        <span>${c.students || 0} STUDENTS</span>
                     </div>
-                    <div class="comp-actions">
-                        <a href="/control/${c.code}" class="btn btn-primary" target="_blank">Control</a>
-                        <a href="/display/${c.code}" class="btn btn-secondary" target="_blank">Display</a>
-                        <a href="/student/${c.code}" class="btn btn-secondary" target="_blank">Student</a>
+                    <div class="comp-actions-bar">
+                        <a href="/control/${c.code}" class="btn-comp-action btn-action-control" target="_blank">CONTROL</a>
+                        <a href="/display/${c.code}" class="btn-comp-action btn-action-display" target="_blank">DISPLAY</a>
+                        <a href="/student/${c.code}" class="btn-comp-action btn-action-student" target="_blank">STUDENT</a>
                     </div>
                 </div>
             `).join('');
@@ -477,12 +956,12 @@
                 const res = await fetch(`/api/competitions/${code}`);
                 const data = await res.json();
                 if (data.success) {
-                    showToast(`Joined competition ${code}!`, 'success');
+                    showToast(`Joining competition ${code}...`, 'success');
                     setTimeout(() => {
                         window.location.href = `/control/${code}`;
                     }, 500);
                 } else {
-                    showToast('Competition not found', 'danger');
+                    showToast('Competition code not found', 'danger');
                 }
             } catch (e) {
                 showToast('Failed to join competition', 'danger');
@@ -529,7 +1008,6 @@
         }
 
         function openSimulationPanel(panel) {
-            // Generate a random code for simulation
             const simCode = 'SIM' + Math.random().toString(36).substring(2, 5).toUpperCase();
             window.open(`/${panel}/${simCode}`, '_blank');
         }
@@ -543,6 +1021,28 @@
             container.appendChild(toast);
             setTimeout(() => toast.remove(), 3500);
         }
+
+        // Help Desk Modal Logic
+        function openHelpDesk() {
+            document.getElementById('helpDeskModal').style.display = 'flex';
+        }
+
+        function closeHelpDesk() {
+            document.getElementById('helpDeskModal').style.display = 'none';
+        }
+
+        function switchHelpTab(tabId, btn) {
+            document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+            document.querySelectorAll('.help-panel').forEach(p => p.classList.remove('active'));
+            btn.classList.add('active');
+            const target = document.getElementById(`tab-${tabId}`);
+            if (target) target.classList.add('active');
+        }
+
+        // Close on backdrop click
+        document.getElementById('helpDeskModal').addEventListener('click', (e) => {
+            if (e.target.id === 'helpDeskModal') closeHelpDesk();
+        });
 
         // Load competitions on page load and refresh every 10s
         loadCompetitions();
