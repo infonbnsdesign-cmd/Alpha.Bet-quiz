@@ -61,6 +61,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const disableTypingBtnEl = document.getElementById('disableTypingBtn');
     const typingModeStatusBadgeEl = document.getElementById('typingModeStatusBadge');
     const audioFileInputEl = document.getElementById('audioFileInput');
+    const audioFolderInputEl = document.getElementById('audioFolderInput');
+    const chooseAudioFolderBtnEl = document.getElementById('chooseAudioFolderBtn');
+    const audioQueueStatusEl = document.getElementById('audioQueueStatus');
     const uploadAudioBtnEl = document.getElementById('uploadAudioBtn');
     const resetCompetitionBtnEl = document.getElementById('resetCompetitionBtn');
 
@@ -721,11 +724,53 @@ document.addEventListener('DOMContentLoaded', () => {
         toggleLeaderboardBtnEl.textContent = leaderboardExpanded ? '▼ Collapse' : '▲ Expand';
     });
 
-    // Audio File Upload
+    // Audio File / Folder Upload
+    const AUDIO_EXT_RE = /\.(mp3|wav|ogg|m4a|aac)$/i;
+    let queuedAudioFiles = [];
+
+    function setQueuedAudioFiles(fileList, sourceLabel) {
+        const allFiles = Array.from(fileList || []);
+        const validFiles = allFiles.filter(f => AUDIO_EXT_RE.test(f.name));
+        queuedAudioFiles = validFiles;
+
+        if (!audioQueueStatusEl) return;
+        if (validFiles.length > 0) {
+            const noun = validFiles.length === 1 ? 'audio file' : 'audio files';
+            audioQueueStatusEl.textContent = `${validFiles.length} ${noun} ready from ${sourceLabel}`;
+        } else if (allFiles.length > 0) {
+            audioQueueStatusEl.textContent = `No valid audio files (.mp3, .wav, .ogg, .m4a, .aac) found in ${sourceLabel}`;
+        } else {
+            audioQueueStatusEl.textContent = '';
+        }
+    }
+
+    if (chooseAudioFolderBtnEl && audioFolderInputEl) {
+        chooseAudioFolderBtnEl.addEventListener('click', () => {
+            audioFolderInputEl.click();
+        });
+    }
+
+    if (audioFolderInputEl) {
+        audioFolderInputEl.addEventListener('change', () => {
+            if (audioFileInputEl) audioFileInputEl.value = '';
+            setQueuedAudioFiles(audioFolderInputEl.files, 'folder');
+        });
+    }
+
+    if (audioFileInputEl) {
+        audioFileInputEl.addEventListener('change', () => {
+            if (audioFolderInputEl) audioFolderInputEl.value = '';
+            setQueuedAudioFiles(audioFileInputEl.files, 'files');
+        });
+    }
+
     uploadAudioBtnEl.addEventListener('click', async () => {
-        const files = Array.from(audioFileInputEl.files || []);
+        const files = queuedAudioFiles.length > 0
+            ? queuedAudioFiles
+            : Array.from(audioFileInputEl.files || []).filter(f => AUDIO_EXT_RE.test(f.name));
+
         if (files.length === 0) {
-            showToast('Please select audio file(s) first', 'warning');
+            showToast('Please select audio file(s) or a source folder first', 'warning');
             return;
         }
 
@@ -737,6 +782,7 @@ document.addEventListener('DOMContentLoaded', () => {
 
         try {
             uploadAudioBtnEl.disabled = true;
+            if (chooseAudioFolderBtnEl) chooseAudioFolderBtnEl.disabled = true;
 
             for (let start = 0; start < totalFiles; start += BATCH_SIZE) {
                 const end = Math.min(start + BATCH_SIZE, totalFiles);
@@ -792,7 +838,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 showToast(`${prefix}: ${failedMessage}`, 'danger');
             } else {
                 showToast(`Successfully uploaded ${totalUploaded} audio file(s)`, 'success');
-                audioFileInputEl.value = '';
+                queuedAudioFiles = [];
+                if (audioFileInputEl) audioFileInputEl.value = '';
+                if (audioFolderInputEl) audioFolderInputEl.value = '';
+                if (audioQueueStatusEl) audioQueueStatusEl.textContent = '';
             }
         } catch (err) {
             showToast(`Network error: ${err.message}`, 'danger');
@@ -801,6 +850,7 @@ document.addEventListener('DOMContentLoaded', () => {
                 window.soundEngine.invalidateAndRecache(uploadedWords);
             }
             uploadAudioBtnEl.disabled = false;
+            if (chooseAudioFolderBtnEl) chooseAudioFolderBtnEl.disabled = false;
             uploadAudioBtnEl.textContent = '📤 Upload Audio(s)';
         }
     });

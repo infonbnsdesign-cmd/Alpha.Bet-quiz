@@ -319,8 +319,13 @@
 
                     <!-- 2. Audio Upload Subpanel -->
                     <div id="uploadPanelAudio" class="upload-subpanel" style="display: none;">
-                        <div class="section-micro-label" style="margin-bottom: 0.3rem;">Audio Files (.mp3, .wav, .ogg, .m4a)</div>
-                        <input type="file" id="audioFileInput" accept="audio/*" multiple class="custom-file-input" style="margin-bottom: 0.5rem;" />
+                        <div class="section-micro-label" style="margin-bottom: 0.3rem;">Audio Files (.mp3, .wav, .ogg, .m4a, .aac)</div>
+                        <input type="file" id="audioFileInput" accept=".mp3,.wav,.ogg,.m4a,.aac,audio/*" multiple class="custom-file-input" style="margin-bottom: 0.45rem;" />
+                        <input type="file" id="audioFolderInput" webkitdirectory directory multiple accept=".mp3,.wav,.ogg,.m4a,.aac,audio/*" style="display: none;" />
+                        <button type="button" id="chooseAudioFolderBtn" class="btn btn-secondary" style="width: 100%; padding: 0.45rem; font-size: 0.8rem; font-weight: 700; margin-bottom: 0.45rem;">
+                            📁 Choose Source Folder
+                        </button>
+                        <div id="audioQueueStatus" class="micro-helper-text" style="margin-bottom: 0.45rem; color: var(--primary-cyan); font-weight: 700;"></div>
                         <button id="uploadAudioBtn" class="btn btn-secondary" style="width: 100%; padding: 0.55rem; font-size: 0.82rem; font-weight: 800;">
                             📤 Upload Audio(s)
                         </button>
@@ -560,8 +565,8 @@
 
     <!-- Scripts -->
     <script src="/socket.io/socket.io.js"></script>
-    <script src="/js/audio.js"></script>
-    <script src="/js/control.js"></script>
+    <script src="/js/audio.js?v=2"></script>
+    <script src="/js/control.js?v=2"></script>
     <script>
         function openControlHelpDesk() {
             document.getElementById('controlHelpModal').style.display = 'flex';

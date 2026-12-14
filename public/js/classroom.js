@@ -483,6 +483,8 @@ function openAnswerPanel(idx) {
     spellingInput.disabled = false;
 
     document.getElementById('submitSpellingBtn').disabled = false;
+    document.getElementById('oralCorrectBtn').disabled = false;
+    document.getElementById('oralWrongBtn').disabled = false;
     document.getElementById('verdictDisplay').className = 'verdict-display';
     document.getElementById('meaningCheckSection').classList.remove('visible');
 
@@ -512,21 +514,32 @@ document.getElementById('submitSpellingBtn').addEventListener('click', submitSpe
 document.getElementById('classroomSpellingInput').addEventListener('keydown', (e) => {
     if (e.key === 'Enter') submitSpelling();
 });
+document.getElementById('oralCorrectBtn').addEventListener('click', () => recordSpellingVerdict(true, null));
+document.getElementById('oralWrongBtn').addEventListener('click', () => recordSpellingVerdict(false, null));
 
 function submitSpelling() {
-    if (STATE.spellingJudged) return;
+    if (STATE.spellingJudged || !STATE.activeWord) return;
     const raw = document.getElementById('classroomSpellingInput').value.trim();
     if (!raw) { showToast('Please type your spelling first', 'warning'); return; }
 
     const correct = STATE.activeWord.word;
-    const meaning = STATE.activeWord.meaning || 'No definition available';
     const isCorrect = raw.toLowerCase() === correct.toLowerCase();
+    recordSpellingVerdict(isCorrect, raw);
+}
+
+function recordSpellingVerdict(isCorrect, typedText) {
+    if (STATE.spellingJudged || !STATE.activeWord) return;
+
+    const correct = STATE.activeWord.word;
+    const meaning = STATE.activeWord.meaning || 'No definition available';
 
     STATE.spellingJudged = true;
 
-    // Disable panel input
+    // Disable panel input and evaluation buttons
     document.getElementById('classroomSpellingInput').disabled = true;
     document.getElementById('submitSpellingBtn').disabled = true;
+    document.getElementById('oralCorrectBtn').disabled = true;
+    document.getElementById('oralWrongBtn').disabled = true;
 
     // Update box on grid style
     const box = document.getElementById(`box-${STATE.activeBoxIdx}`);
@@ -550,8 +563,12 @@ function submitSpelling() {
         document.getElementById('soundBarsWrap').classList.remove('audio-playing');
     }
 
+    if (window.soundEngine && typeof window.soundEngine.playSound === 'function') {
+        window.soundEngine.playSound(isCorrect ? 'correct' : 'wrong');
+    }
+
     // Populate and open BIG FULLSCREEN VERDICT MODAL
-    showBigVerdictModal(isCorrect, raw, correct, meaning);
+    showBigVerdictModal(isCorrect, typedText, correct, meaning);
 }
 
 // Show the prominent Big Verdict Modal
@@ -573,9 +590,12 @@ function showBigVerdictModal(isCorrect, typed, correct, meaning) {
     wordDisplay.textContent = correct;
 
     // Comparison if wrong
-    if (!isCorrect) {
+    if (!isCorrect && typed !== null && typed !== undefined) {
         comparison.style.display = 'block';
         comparison.innerHTML = `You typed: <span style="color:#ffffff;text-decoration:line-through;">${escHtml(typed)}</span> &nbsp;➔&nbsp; Correct: <strong style="color:#86efac;">${escHtml(correct)}</strong>`;
+    } else if (!isCorrect) {
+        comparison.style.display = 'block';
+        comparison.innerHTML = `Correct spelling: <strong style="color:#86efac;">${escHtml(correct)}</strong>`;
     } else {
         comparison.style.display = 'none';
     }
