@@ -44,6 +44,14 @@ class CompetitionManager {
         return code;
     }
 
+    hasCompetition(code) {
+        if (!code) return false;
+        const upper = code.toUpperCase();
+        if (this.competitions.has(upper)) return true;
+        const stateFile = path.join(COMPETITIONS_DIR, `${upper}.json`);
+        return fs.existsSync(stateFile);
+    }
+
     getCompetition(code) {
         if (!this.competitions.has(code)) {
             const comp = new Competition(code);

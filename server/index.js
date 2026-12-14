@@ -44,33 +44,42 @@ let audioCache = new Map();
 function buildAudioCache() {
     const startTime = Date.now();
     const newCache = new Map();
-    const searchDirs = [
-        uploadedAudioPath,                    // highest priority
-        path.join(publicPath, 'audio'),       // local audio folder
-        externalAudioPath                      // external audio bank
+    const bankPath = path.join(publicPath, 'audio/bank');
+    const bankWordPath = path.join(publicPath, 'audio/bank/word');
+
+    // Priority order (lowest to highest):
+    // 1. externalAudioPath (recursive)
+    // 2. public/audio/bank root files (non-recursive, excludes meaning/syllables/example)
+    // 3. public/audio/bank/word (word pronunciations)
+    // 4. public/audio/uploaded (highest priority)
+    const scanTargets = [
+        { dir: externalAudioPath, recursive: true },
+        { dir: bankPath, recursive: false },
+        { dir: bankWordPath, recursive: true },
+        { dir: uploadedAudioPath, recursive: true }
     ];
 
-    // Scan in REVERSE priority order so higher-priority dirs overwrite
-    for (let i = searchDirs.length - 1; i >= 0; i--) {
-        const dir = searchDirs[i];
-        if (!dir || !fs.existsSync(dir)) continue;
+    for (const target of scanTargets) {
+        if (!target.dir || !fs.existsSync(target.dir)) continue;
         try {
-            scanDirRecursive(dir, newCache);
+            scanDir(target.dir, newCache, target.recursive);
         } catch (e) {
-            console.warn(`[AudioCache] Error scanning ${dir}:`, e.message);
+            console.warn(`[AudioCache] Error scanning ${target.dir}:`, e.message);
         }
     }
 
     audioCache = newCache;
-    console.log(`[AudioCache] Built cache with ${audioCache.size} audio files in ${Date.now() - startTime}ms`);
+    console.log(`[AudioCache] Built cache with ${audioCache.size} word audio files in ${Date.now() - startTime}ms`);
 }
 
-function scanDirRecursive(dir, cache) {
+function scanDir(dir, cache, recursive = true) {
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     for (const entry of entries) {
         const fullPath = path.join(dir, entry.name);
         if (entry.isDirectory()) {
-            scanDirRecursive(fullPath, cache);
+            if (recursive) {
+                scanDir(fullPath, cache, true);
+            }
         } else if (entry.isFile()) {
             const ext = path.extname(entry.name).toLowerCase();
             if (AUDIO_EXTS.includes(ext)) {
@@ -153,13 +162,24 @@ const audioStorage = multer.diskStorage({
         cb(null, base + ext);
     }
 });
+const MAX_AUDIO_FILE_SIZE = 20 * 1024 * 1024; // 20 MB
+const MAX_BULK_AUDIO_FILES = 50;
+
 const audioUpload = multer({
     storage: audioStorage,
     fileFilter: (req, file, cb) => {
         const ok = /\.(mp3|wav|ogg|m4a|aac)$/i.test(file.originalname);
-        cb(ok ? null : new Error('Only audio files are allowed.'), ok);
+        if (!ok) {
+            const err = new Error(`Unsupported audio file type "${path.extname(file.originalname) || file.originalname}". Allowed formats: mp3, wav, ogg, m4a, aac.`);
+            err.status = 400;
+            return cb(err, false);
+        }
+        cb(null, true);
     },
-    limits: { fileSize: 20 * 1024 * 1024 } // 20 MB
+    limits: {
+        fileSize: MAX_AUDIO_FILE_SIZE,
+        files: MAX_BULK_AUDIO_FILES
+    }
 });
 
 // --- COMPETITION CODE ROUTES ---
@@ -167,6 +187,9 @@ const audioUpload = multer({
 function requireCompetition(req, res, next) {
     const code = req.params.code;
     if (!code || code.includes('.') || !/^[A-Za-z0-9_-]+$/.test(code)) {
+        if (req.originalUrl && req.originalUrl.startsWith('/api/')) {
+            return res.status(404).json({ success: false, error: 'Invalid or missing competition code' });
+        }
         return res.status(404).send('Invalid or missing competition code');
     }
     req.competition = competitionManager.getCompetition(code.toUpperCase());
@@ -180,8 +203,11 @@ app.get('/', (req, res) => {
 
 // Create new competition
 app.post('/api/competitions', (req, res) => {
-    const customCode = req.body?.code?.toUpperCase();
-    const result = competitionManager.createCompetition(customCode);
+    const rawCode = req.body?.code ? String(req.body.code).trim().toUpperCase() : null;
+    if (rawCode && !/^[A-Z0-9_-]{2,20}$/.test(rawCode)) {
+        return res.status(400).json({ success: false, error: 'Code must be 2–20 alphanumeric characters.' });
+    }
+    const result = competitionManager.createCompetition(rawCode);
     if (result.success) {
         res.json(result);
     } else {
@@ -205,9 +231,14 @@ app.delete('/api/competitions/:code', (req, res) => {
     res.json(result);
 });
 
-// Get competition info
-app.get('/api/competitions/:code', requireCompetition, (req, res) => {
-    res.json({ success: true, competition: req.competition.getState('control') });
+// Get competition info (do not auto-create on lookup)
+app.get('/api/competitions/:code', (req, res) => {
+    const code = (req.params.code || '').toUpperCase();
+    if (!code || !/^[A-Z0-9_-]+$/.test(code) || !competitionManager.hasCompetition(code)) {
+        return res.status(404).json({ success: false, error: 'Competition not found' });
+    }
+    const comp = competitionManager.getCompetition(code);
+    res.json({ success: true, competition: comp.getState('control') });
 });
 
 // Panel routes with competition code
@@ -286,7 +317,7 @@ app.post('/api/competitions/:code/upload-audio', requireCompetition, audioUpload
 });
 
 // API: Upload multiple audio files at once
-app.post('/api/competitions/:code/upload-audio-bulk', requireCompetition, audioUpload.array('audios', 50), (req, res) => {
+app.post('/api/competitions/:code/upload-audio-bulk', requireCompetition, audioUpload.array('audios', MAX_BULK_AUDIO_FILES), (req, res) => {
     if (!req.files || req.files.length === 0) {
         return res.status(400).json({ success: false, error: 'No audio files uploaded.' });
     }
@@ -375,6 +406,69 @@ app.post('/api/competitions/:code/change-round', requireCompetition, (req, res) 
     } else {
         res.status(400).json({ success: false, error: result.error });
     }
+});
+
+// JSON 404 handler for unmatched /api/* routes
+app.use('/api', (req, res) => {
+    return res.status(404).json({
+        success: false,
+        error: `API endpoint not found: ${req.method} ${req.originalUrl}`
+    });
+});
+
+// JSON error handler for /api/* routes (Multer, JSON parse, and unexpected Express errors)
+app.use('/api', (err, req, res, next) => {
+    if (res.headersSent) {
+        return next(err);
+    }
+
+    if (err instanceof multer.MulterError) {
+        let status = 400;
+        let message = err.message || 'File upload error.';
+
+        if (err.code === 'LIMIT_FILE_SIZE') {
+            status = 413;
+            message = `File too large. Maximum allowed size is ${Math.round(MAX_AUDIO_FILE_SIZE / (1024 * 1024))} MB per file.`;
+        } else if (err.code === 'LIMIT_FILE_COUNT') {
+            message = `Too many files in one batch. Maximum is ${MAX_BULK_AUDIO_FILES} files per upload request.`;
+        } else if (err.code === 'LIMIT_UNEXPECTED_FILE') {
+            if (req.path.endsWith('/upload-audio-bulk') && err.field === 'audios') {
+                message = `Too many files in one batch. Maximum is ${MAX_BULK_AUDIO_FILES} audio files per upload request.`;
+            } else {
+                message = `Unexpected upload field${err.field ? ` "${err.field}"` : ''}.`;
+            }
+        } else if (
+            err.code === 'LIMIT_PART_COUNT' ||
+            err.code === 'LIMIT_FIELD_KEY' ||
+            err.code === 'LIMIT_FIELD_VALUE' ||
+            err.code === 'LIMIT_FIELD_COUNT'
+        ) {
+            message = 'Upload request exceeded form field limits.';
+        }
+
+        return res.status(status).json({
+            success: false,
+            error: message,
+            code: err.code
+        });
+    }
+
+    if (err instanceof SyntaxError && err.status === 400 && 'body' in err) {
+        return res.status(400).json({
+            success: false,
+            error: 'Invalid JSON request body.'
+        });
+    }
+
+    const status = Number.isInteger(err.statusCode)
+        ? err.statusCode
+        : (Number.isInteger(err.status) ? err.status : 500);
+    const message = err.message || 'Internal server error.';
+    console.error(`[API Error] ${req.method} ${req.originalUrl}:`, err);
+    return res.status(status).json({
+        success: false,
+        error: message
+    });
 });
 
 // --- SOCKET.IO ---

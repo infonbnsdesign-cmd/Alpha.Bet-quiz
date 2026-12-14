@@ -1102,21 +1102,23 @@
             const progressBar = document.getElementById('cacheProgressBar');
             const detailText = document.getElementById('cacheDetailText');
 
-            if (!('caches' in window)) {
-                badge.textContent = 'NOT SUPPORTED';
-                badge.style.color = '#ef4444';
-                countDisplay.textContent = 'Cache API Unavailable';
-                return;
-            }
+            if (!window.soundEngine) return;
 
             try {
-                const res = await fetch('/api/audio/list');
+                const [res, status] = await Promise.all([
+                    fetch('/api/audio/list'),
+                    window.soundEngine.getCacheStatus()
+                ]);
+                if (!status.supported) {
+                    badge.textContent = 'NOT SUPPORTED';
+                    badge.style.color = '#ef4444';
+                    countDisplay.textContent = 'Offline Storage Unavailable';
+                    return;
+                }
+
                 const data = await res.json();
                 const totalWords = data.count || 0;
-
-                const cache = await caches.open('alphabet-audio-cache-v1');
-                const keys = await cache.keys();
-                const cachedCount = keys.length;
+                const cachedCount = status.count || 0;
 
                 countDisplay.textContent = `${cachedCount} / ${totalWords} Words Cached`;
                 const pct = totalWords > 0 ? Math.min(100, Math.round((cachedCount / totalWords) * 100)) : 0;
@@ -1139,6 +1141,15 @@
             } catch (e) {
                 console.warn('Cache status error:', e);
             }
+        }
+
+        if (window.soundEngine && typeof window.soundEngine.onCacheUpdate === 'function') {
+            window.soundEngine.onCacheUpdate(() => {
+                const modal = document.getElementById('offlineAudioModal');
+                if (modal && modal.style.display === 'flex') {
+                    updateIndexOfflineAudioUI();
+                }
+            });
         }
 
         document.getElementById('btnStartCachingAudio').addEventListener('click', async () => {

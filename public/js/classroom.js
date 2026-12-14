@@ -423,20 +423,22 @@ async function playWordAudio(word) {
     barsWrap.classList.add('audio-playing');
     statusText.textContent = 'Playing pronunciation...';
 
-    let resolvedSrc = `/api/audio-lookup/${encodeURIComponent(word)}`;
-    if (window.soundEngine && typeof window.soundEngine.resolveAudioUrl === 'function') {
-        resolvedSrc = await window.soundEngine.resolveAudioUrl(word);
-    } else if ('caches' in window) {
-        try {
-            const cache = await caches.open('alphabet-audio-cache-v1');
-            const match = await cache.match(resolvedSrc);
-            if (match) {
-                const blob = await match.blob();
-                resolvedSrc = URL.createObjectURL(blob);
+    if (window.soundEngine && typeof window.soundEngine.speakWord === 'function') {
+        window.soundEngine.speakWord(
+            word,
+            () => {
+                barsWrap.classList.add('audio-playing');
+                statusText.textContent = 'Playing pronunciation...';
+            },
+            () => {
+                barsWrap.classList.remove('audio-playing');
+                statusText.textContent = 'Pronunciation played — type spelling below';
             }
-        } catch (e) {}
+        );
+        return;
     }
 
+    let resolvedSrc = `/api/audio-lookup/${encodeURIComponent(word)}`;
     const audio = new Audio(resolvedSrc);
     audio.volume = 1.0;
     STATE.currentAudio = audio;
@@ -972,23 +974,23 @@ async function updateOfflineAudioModalUI() {
     const progressBar = document.getElementById('cacheProgressBar');
     const detailText = document.getElementById('cacheDetailText');
 
-    if (!badge || !countDisplay) return;
-
-    if (!('caches' in window)) {
-        badge.textContent = 'NOT SUPPORTED';
-        badge.style.color = '#ef4444';
-        countDisplay.textContent = 'Cache API Unavailable';
-        return;
-    }
+    if (!badge || !countDisplay || !window.soundEngine) return;
 
     try {
-        const res = await fetch('/api/audio/list');
+        const [res, status] = await Promise.all([
+            fetch('/api/audio/list'),
+            window.soundEngine.getCacheStatus()
+        ]);
+        if (!status.supported) {
+            badge.textContent = 'NOT SUPPORTED';
+            badge.style.color = '#ef4444';
+            countDisplay.textContent = 'Offline Storage Unavailable';
+            return;
+        }
+
         const data = await res.json();
         const totalWords = data.count || 0;
-
-        const cache = await caches.open('alphabet-audio-cache-v1');
-        const keys = await cache.keys();
-        const cachedCount = keys.length;
+        const cachedCount = status.count || 0;
 
         countDisplay.textContent = `${cachedCount} / ${totalWords} Words Cached`;
         const pct = totalWords > 0 ? Math.min(100, Math.round((cachedCount / totalWords) * 100)) : 0;
@@ -1011,6 +1013,15 @@ async function updateOfflineAudioModalUI() {
     } catch (e) {
         console.warn('Cache status error:', e);
     }
+}
+
+if (window.soundEngine && typeof window.soundEngine.onCacheUpdate === 'function') {
+    window.soundEngine.onCacheUpdate(() => {
+        const modal = document.getElementById('offlineAudioModal');
+        if (modal && !modal.classList.contains('hidden')) {
+            updateOfflineAudioModalUI();
+        }
+    });
 }
 
 const openOfflineAudioBtn = document.getElementById('openOfflineAudioBtn');

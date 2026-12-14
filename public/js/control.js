@@ -723,36 +723,85 @@ document.addEventListener('DOMContentLoaded', () => {
 
     // Audio File Upload
     uploadAudioBtnEl.addEventListener('click', async () => {
-        const files = audioFileInputEl.files;
-        if (!files || files.length === 0) {
+        const files = Array.from(audioFileInputEl.files || []);
+        if (files.length === 0) {
             showToast('Please select audio file(s) first', 'warning');
             return;
         }
 
-        const formData = new FormData();
-        for (const file of files) {
-            formData.append('audios', file);
-        }
+        const BATCH_SIZE = 20;
+        const totalFiles = files.length;
+        let totalUploaded = 0;
+        const uploadedWords = [];
+        let failedMessage = null;
 
         try {
             uploadAudioBtnEl.disabled = true;
-            uploadAudioBtnEl.textContent = 'Uploading...';
-            const res = await fetch(`/api/competitions/${competitionCode}/upload-audio-bulk`, {
-                method: 'POST',
-                body: formData
-            });
-            const data = await res.json();
-            if (data.success) {
-                showToast(`Successfully uploaded ${data.count} audio file(s)`, 'success');
-                audioFileInputEl.value = '';
+
+            for (let start = 0; start < totalFiles; start += BATCH_SIZE) {
+                const end = Math.min(start + BATCH_SIZE, totalFiles);
+                const batch = files.slice(start, end);
+                uploadAudioBtnEl.textContent = `Uploading ${start + 1}-${end} / ${totalFiles}...`;
+
+                const formData = new FormData();
+                for (const file of batch) {
+                    formData.append('audios', file);
+                }
+
+                const res = await fetch(`/api/competitions/${competitionCode}/upload-audio-bulk`, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const rawText = await res.text();
+                let data = null;
+                if (rawText) {
+                    try {
+                        data = JSON.parse(rawText);
+                    } catch (_) {
+                        data = null;
+                    }
+                }
+
+                if (!res.ok || !data || !data.success) {
+                    const statusFallback = res.statusText
+                        ? `HTTP ${res.status} ${res.statusText}`
+                        : `HTTP ${res.status}`;
+                    failedMessage = (data && data.error) ? data.error : statusFallback;
+                    break;
+                }
+
+                const batchCount = typeof data.count === 'number'
+                    ? data.count
+                    : (Array.isArray(data.files) ? data.files.length : batch.length);
+                totalUploaded += batchCount;
+
+                if (Array.isArray(data.files)) {
+                    for (const f of data.files) {
+                        if (f && f.word) {
+                            uploadedWords.push(f.word);
+                        }
+                    }
+                }
+            }
+
+            if (failedMessage) {
+                const prefix = totalUploaded > 0
+                    ? `Uploaded ${totalUploaded} of ${totalFiles} audio file(s); upload failed`
+                    : 'Upload failed';
+                showToast(`${prefix}: ${failedMessage}`, 'danger');
             } else {
-                showToast(`Upload failed: ${data.error}`, 'danger');
+                showToast(`Successfully uploaded ${totalUploaded} audio file(s)`, 'success');
+                audioFileInputEl.value = '';
             }
         } catch (err) {
             showToast(`Network error: ${err.message}`, 'danger');
         } finally {
+            if (window.soundEngine && uploadedWords.length > 0) {
+                window.soundEngine.invalidateAndRecache(uploadedWords);
+            }
             uploadAudioBtnEl.disabled = false;
-            uploadAudioBtnEl.textContent = 'Upload Audio(s)';
+            uploadAudioBtnEl.textContent = '📤 Upload Audio(s)';
         }
     });
 
