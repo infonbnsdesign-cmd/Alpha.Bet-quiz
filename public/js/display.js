@@ -85,6 +85,13 @@ document.addEventListener('DOMContentLoaded', () => {
         if (displaySoundWaveEl) {
             displaySoundWaveEl.style.display = 'flex';
         }
+        // In split.html iframe, Student panel plays the audio so panels don't echo
+        if (window.self !== window.top) {
+            setTimeout(() => {
+                if (displaySoundWaveEl) displaySoundWaveEl.style.display = 'none';
+            }, 1800);
+            return;
+        }
         if (window.soundEngine && data && data.word) {
             window.soundEngine.speakWord(data.word, 
                 () => {
@@ -132,9 +139,41 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!state) return;
         displayGridEl.innerHTML = '';
 
-        const gridState = state.gridState || {};
+        if (state.hasWordBank === false) {
+            displayGridEl.style.gridTemplateColumns = '1fr';
+            displayGridEl.style.gridTemplateRows = '1fr';
+            displayGridEl.innerHTML = `
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fbbf24;font-size:1.3rem;font-weight:800;padding:2rem;gap:0.6rem;">
+                    <div style="font-size:2.5rem;">📚</div>
+                    <div>Waiting for host to upload competition Word Excel (.xlsx)...</div>
+                </div>
+            `;
+            return;
+        }
 
-        for (let i = 1; i <= 20; i++) {
+        const gridState = state.gridState || {};
+        const totalQuestions = typeof state.totalQuestions === 'number'
+            ? state.totalQuestions
+            : Object.keys(gridState).length;
+
+        if (totalQuestions === 0 || state.wordShortage?.exhausted) {
+            displayGridEl.style.gridTemplateColumns = '1fr';
+            displayGridEl.style.gridTemplateRows = '1fr';
+            displayGridEl.innerHTML = `
+                <div style="display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;color:#fbbf24;font-size:1.25rem;font-weight:800;padding:2rem;gap:0.6rem;">
+                    <div style="font-size:2.5rem;">✅</div>
+                    <div>All competition words have been used!</div>
+                </div>
+            `;
+            return;
+        }
+
+        const cols = totalQuestions === 20 ? 5 : Math.max(2, Math.min(5, Math.ceil(Math.sqrt(totalQuestions * 1.25))));
+        const rows = Math.ceil(totalQuestions / cols);
+        displayGridEl.style.gridTemplateColumns = `repeat(${cols}, minmax(0, 1fr))`;
+        displayGridEl.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+
+        for (let i = 1; i <= totalQuestions; i++) {
             const pad = i < 10 ? `0${i}` : `${i}`;
             const status = gridState[i] || 'available';
 

@@ -170,6 +170,10 @@
                             <span class="eval-label">Correct Word</span>
                             <div class="correct-word-text" id="correctWordDisplay">beautiful</div>
                         </div>
+                        <div class="word-pronunciation-section" id="pronunciationContainer">
+                            <span class="eval-label pronunciation-label">Pronunciation</span>
+                            <div class="pronunciation-text" id="wordPronunciationDisplay">—</div>
+                        </div>
                         <div class="word-meaning-section">
                             <span class="eval-label">Word Meaning</span>
                             <div class="meaning-text" id="wordMeaningDisplay">"pleasing to the senses"</div>
@@ -496,6 +500,24 @@
                 <button id="dismissScoreboardBtn" class="btn btn-warning" style="flex: 1;">
                     ✕ Dismiss & Continue
                 </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal: Select Next Student Confirmation -->
+    <div class="modal-overlay" id="nextStudentConfirmModal">
+        <div class="modal-card" style="max-width: 480px; text-align: center; border-color: rgba(0, 240, 255, 0.45);">
+            <div style="font-size: 2.6rem; margin-bottom: 0.4rem;">🎓</div>
+            <h2 style="font-size: 1.55rem; font-weight: 900; color: #00f0ff; margin-bottom: 0.4rem;">Student Turn Complete!</h2>
+            <p id="nextStudentNotifyMsg" style="color: #cbd5e1; font-size: 0.95rem; line-height: 1.5; margin-bottom: 1rem;">
+                Select the next student and click OK to confirm.
+            </p>
+            <select id="nextStudentSelect" class="custom-select" style="width: 100%; margin-bottom: 0.75rem; font-size: 1rem; font-weight: 700;">
+            </select>
+            <input type="text" id="nextStudentNameInput" class="text-input-field" placeholder="Or type a new student name..." autocomplete="off" style="width: 100%; margin-bottom: 1.25rem; font-size: 0.95rem;" />
+            <div style="display: flex; gap: 0.85rem;">
+                <button id="cancelNextStudentBtn" class="btn btn-secondary" style="flex: 1; padding: 0.8rem;">Back</button>
+                <button id="confirmNextStudentBtn" class="btn btn-primary" style="flex: 1; padding: 0.8rem; font-weight: 900;">OK — Confirm Next Student</button>
             </div>
         </div>
     </div>

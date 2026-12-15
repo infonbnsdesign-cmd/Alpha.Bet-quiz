@@ -211,7 +211,7 @@ app.get('/api/audio/check-words', (req, res) => {
 
     if (rawCode && /^[A-Z0-9_-]+$/.test(rawCode) && competitionManager.hasCompetition(rawCode)) {
         const comp = competitionManager.getCompetition(rawCode);
-        words = comp?.state?.questions || [];
+        words = comp?.state?.wordBank?.length ? comp.state.wordBank : (comp?.state?.questions || []);
         code = rawCode;
     } else {
         words = readDefaultWordsList();
@@ -371,13 +371,19 @@ app.get('/data/:filename', (req, res) => {
 // API: Upload custom Excel word bank
 app.post('/api/competitions/:code/upload-words', requireCompetition, excelUpload.single('file'), (req, res) => {
     if (!req.file) return res.status(400).json({ success: false, error: 'No file uploaded.' });
-    const result = wordsLoader.parseExcel(req.file.buffer);
+    const result = wordsLoader.parseExcel(req.file.buffer, { persistDefault: false });
     if (result.success) {
-        req.competition.resetGrid();
+        req.competition.setWordBank(result.words);
         broadcastState(req.competition);
-        const missingAudio = checkWordsAudio(wordsLoader.words);
+        const missingAudio = checkWordsAudio(result.words);
         emitWordAudioAudit(req.competition.code, missingAudio);
-        return res.json({ success: true, count: result.count, missingAudio });
+        return res.json({
+            success: true,
+            count: result.count,
+            totalQuestions: req.competition.state.totalQuestions,
+            wordShortage: req.competition.state.wordShortage,
+            missingAudio
+        });
     }
     return res.status(400).json({ success: false, error: result.error });
 });
@@ -648,8 +654,14 @@ io.on('connection', (socket) => {
         console.log(`[Action] Competition ${comp.code}: Student selecting question box #${boxNo}`);
         const result = comp.selectQuestion(boxNo);
         if (result.success) {
+            comp.state.activeQuestion.hasAudioPlayed = true;
+            comp.saveState();
             broadcastState(comp);
-            io.to(`comp_${comp.code}`).emit('play_sound', { sound: 'select', boxNo });
+            io.to(`comp_${comp.code}`).emit('audio_trigger', {
+                word: comp.state.activeQuestion.word,
+                meaning: comp.state.activeQuestion.meaning,
+                audioFile: comp.state.activeQuestion.audioFile
+            });
         } else {
             socket.emit('action_error', { message: result.error });
         }
@@ -790,6 +802,43 @@ io.on('connection', (socket) => {
         if (!comp) return;
         const res = comp.addStudent(name);
         if (res.success) broadcastState(comp);
+    });
+
+    socket.on('teacher_confirm_next_student', ({ studentId, newStudentName } = {}) => {
+        const comp = getComp();
+        if (!comp) return;
+
+        const wasScoreboardVisible = !!comp.state.isScoreboardVisible;
+        if (wasScoreboardVisible) {
+            comp.dismissScoreboard();
+        }
+
+        const trimmedName = typeof newStudentName === 'string' ? newStudentName.trim() : '';
+        if (trimmedName) {
+            const existing = comp.state.students.find(
+                s => s.name && s.name.trim().toLowerCase() === trimmedName.toLowerCase()
+            );
+            if (existing) {
+                comp.setCurrentStudent(existing.id);
+            } else {
+                const addRes = comp.addStudent(trimmedName);
+                if (!addRes.success) {
+                    socket.emit('action_error', { message: 'Could not add student.' });
+                    return;
+                }
+            }
+        } else if (studentId) {
+            const switchRes = comp.setCurrentStudent(studentId);
+            if (!switchRes.success) {
+                socket.emit('action_error', { message: switchRes.error || 'Student not found.' });
+                return;
+            }
+        }
+
+        broadcastState(comp);
+        if (wasScoreboardVisible) {
+            io.to(`comp_${comp.code}`).emit('hide_scoreboard');
+        }
     });
 
     socket.on('teacher_change_round', ({ roundType }) => {

@@ -113,6 +113,9 @@
         <div class="split-header-right">
             <div class="code-display" id="simCodeDisplay" style="background:rgba(251,191,36,0.15); border:1px solid rgba(251,191,36,0.5); color:#fbbf24;">Loading...</div>
             <button class="new-comp-btn" onclick="createNewSimulation()" style="background:linear-gradient(135deg,#7c3aed,#9333ea);box-shadow:0 4px 15px rgba(124,58,237,0.4);">+ NEW SESSION</button>
+            <button type="button" id="splitFullscreenBtn" onclick="toggleSplitFullscreen()" style="display:inline-flex;align-items:center;gap:0.35rem;background:rgba(15,23,42,0.75);border:1px solid rgba(56,189,248,0.45);color:#e2e8f0;padding:0.45rem 0.9rem;border-radius:999px;font-size:0.75rem;font-weight:800;cursor:pointer;">
+                ⛶ FULLSCREEN
+            </button>
             <button type="button" class="btn" onclick="openSimHelp()" style="display:inline-flex;align-items:center;gap:0.4rem;background:rgba(255,255,255,0.08);border:1px solid rgba(255,255,255,0.2);color:#cbd5e1;padding:0.45rem 0.9rem;border-radius:999px;font-size:0.75rem;font-weight:800;cursor:pointer;">
                 <span style="color:#fbbf24;">❓</span> HELP
             </button>
@@ -219,6 +222,26 @@
         document.getElementById('simHelpModal').addEventListener('click', (e) => {
             if (e.target.id === 'simHelpModal') closeSimHelp();
         });
+
+        function toggleSplitFullscreen() {
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            if (!isFs) {
+                const el = document.documentElement;
+                if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+                else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+            } else {
+                if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+                else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+            }
+        }
+        function updateSplitFsBtn() {
+            const btn = document.getElementById('splitFullscreenBtn');
+            if (!btn) return;
+            const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+            btn.textContent = isFs ? '⛶ EXIT FULLSCREEN' : '⛶ FULLSCREEN';
+        }
+        document.addEventListener('fullscreenchange', updateSplitFsBtn);
+        document.addEventListener('webkitfullscreenchange', updateSplitFsBtn);
     </script>
 </body>
 </html>

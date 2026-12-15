@@ -19,6 +19,9 @@ class SoundEngine {
         this.preloadedAudio = null;
         this.preloadedWord = null;
         this.preloadedObjectUrl = null;
+        this.activeWordAudio = null;
+        this._lastSelectSoundAt = 0;
+        this._speakSeq = 0;
         this.isCaching = false;
         this._dbPromise = null;
         this._cacheListeners = [];
@@ -294,6 +297,7 @@ class SoundEngine {
             const now = this.audioCtx.currentTime;
 
             if (type === 'select') {
+                this._lastSelectSoundAt = Date.now();
                 const osc = this.audioCtx.createOscillator();
                 const gain = this.audioCtx.createGain();
                 osc.type = 'sine';
@@ -365,11 +369,32 @@ class SoundEngine {
         }
     }
 
-    // Pronounce Word: checks local IndexedDB/Cache first, otherwise streams from server (and caches), fallback to SpeechSynthesis
+    // Pronounce Word: uses ONLY source-folder audio files (IndexedDB/Cache or /api/audio-lookup) — no Web Speech TTS fallback
+    stopWordAudio() {
+        this._speakSeq++;
+        if (this.activeWordAudio) {
+            try {
+                this.activeWordAudio.pause();
+                this.activeWordAudio.currentTime = 0;
+            } catch (e) {}
+            this.activeWordAudio = null;
+        }
+    }
+
     async speakWord(word, onStart, onEnd) {
         if (!word) return;
         const rawWord = String(word).trim();
         const cleanWord = this.normalizeWord(rawWord);
+
+        this.stopWordAudio();
+        const mySeq = this._speakSeq;
+
+        // Wait for any just-played 'select' chime to finish so first playback is crystal clear
+        const sinceSelect = Date.now() - (this._lastSelectSoundAt || 0);
+        if (sinceSelect >= 0 && sinceSelect < 150) {
+            await new Promise(r => setTimeout(r, 150 - sinceSelect));
+            if (mySeq !== this._speakSeq) return;
+        }
 
         let audio;
         let tempObjectUrl = null;
@@ -378,20 +403,43 @@ class SoundEngine {
             audio = this.preloadedAudio;
             audio.currentTime = 0;
         } else {
-            const audioUrl = await this.resolveAudioUrl(cleanWord);
-            if (audioUrl && audioUrl.startsWith('blob:')) {
-                tempObjectUrl = audioUrl;
-            } else if (cleanWord) {
-                // Lazily cache this word in the background for instant replays (especially on Student screens)
-                this.cacheSingleWord(cleanWord).catch(() => {});
+            let blob = await this.getStoredAudioBlob(cleanWord);
+            if (mySeq !== this._speakSeq) return;
+
+            if (!blob && cleanWord) {
+                // Buffer the full audio file into a Blob before playing so first playback is as clear as Play Again
+                try {
+                    const res = await fetch(`/api/audio-lookup/${encodeURIComponent(cleanWord)}`, { cache: 'no-store' });
+                    if (res.ok) {
+                        blob = await res.blob();
+                        this.putStoredAudioBlob(cleanWord, blob).catch(() => {});
+                    }
+                } catch (e) {}
+                if (mySeq !== this._speakSeq) return;
             }
-            audio = new Audio(audioUrl);
+
+            if (!blob) {
+                console.warn(`[Audio] No source audio file found for "${rawWord}"`);
+                if (onEnd) onEnd({ missing: true });
+                return;
+            }
+
+            tempObjectUrl = URL.createObjectURL(blob);
+            audio = new Audio(tempObjectUrl);
             audio.preload = 'auto';
         }
 
-        let hasStarted = false;
+        if (mySeq !== this._speakSeq) {
+            if (tempObjectUrl) URL.revokeObjectURL(tempObjectUrl);
+            return;
+        }
+
+        this.activeWordAudio = audio;
 
         const cleanupTempUrl = () => {
+            if (this.activeWordAudio === audio) {
+                this.activeWordAudio = null;
+            }
             if (tempObjectUrl) {
                 URL.revokeObjectURL(tempObjectUrl);
                 tempObjectUrl = null;
@@ -399,7 +447,6 @@ class SoundEngine {
         };
 
         audio.onplay = () => {
-            hasStarted = true;
             if (onStart) onStart();
         };
         audio.onended = () => {
@@ -408,23 +455,15 @@ class SoundEngine {
         };
         audio.onerror = () => {
             cleanupTempUrl();
-            if (!hasStarted) {
-                this.speakWithSynthesis(rawWord, onStart, onEnd);
-            } else if (onEnd) {
-                onEnd();
-            }
+            if (onEnd) onEnd({ missing: true });
         };
 
-        const playPromise = audio.play();
-        if (playPromise !== undefined) {
-            playPromise.then(() => {}).catch(() => {
-                cleanupTempUrl();
-                if (!hasStarted) {
-                    this.speakWithSynthesis(rawWord, onStart, onEnd);
-                }
-            });
-        } else {
-            this.speakWithSynthesis(rawWord, onStart, onEnd);
+        try {
+            await audio.play();
+        } catch (err) {
+            cleanupTempUrl();
+            console.warn('[Audio] Playback failed:', err);
+            if (onEnd) onEnd({ error: true });
         }
     }
 
@@ -949,7 +988,7 @@ class SoundEngine {
                 <button type="button" id="missingAudioDismissBtn" aria-label="Dismiss missing audio alert" style="background:transparent;border:none;color:#cbd5e1;font-size:14px;font-weight:800;cursor:pointer;padding:2px 6px;line-height:1;">✕</button>
             </div>
             <div style="font-size:11px;color:#fcd34d;opacity:0.9;margin-bottom:7px;">
-                These words have no local audio file (Web Speech fallback will be used):
+                These words have no audio file in the source audio folder:
             </div>
             <div id="missingAudioWordsWrap" style="display:flex;flex-wrap:wrap;gap:4px;max-height:140px;overflow-y:auto;">
                 ${previewHtml}
@@ -980,10 +1019,68 @@ class SoundEngine {
 
 window.soundEngine = new SoundEngine();
 
+function initFullscreenButton() {
+    if (window.self !== window.top) return; // Inside split.html iframe — parent has fullscreen button
+    if (document.getElementById('fullscreenToggleBtn')) return;
+
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.id = 'fullscreenToggleBtn';
+    btn.title = 'Toggle Fullscreen';
+    btn.style.cssText = [
+        'display:inline-flex',
+        'align-items:center',
+        'gap:0.35rem',
+        'background:rgba(15, 23, 42, 0.75)',
+        'border:1px solid rgba(56, 189, 248, 0.45)',
+        'color:#e2e8f0',
+        'padding:0.4rem 0.85rem',
+        'border-radius:999px',
+        'font-size:0.75rem',
+        'font-weight:800',
+        'cursor:pointer',
+        'white-space:nowrap',
+        'transition:all 0.2s ease'
+    ].join(';');
+
+    const updateLabel = () => {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        btn.textContent = isFs ? '⛶ Exit Fullscreen' : '⛶ Fullscreen';
+    };
+
+    btn.addEventListener('click', () => {
+        const isFs = Boolean(document.fullscreenElement || document.webkitFullscreenElement);
+        if (!isFs) {
+            const el = document.documentElement;
+            if (el.requestFullscreen) el.requestFullscreen().catch(() => {});
+            else if (el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+        } else {
+            if (document.exitFullscreen) document.exitFullscreen().catch(() => {});
+            else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        }
+    });
+
+    document.addEventListener('fullscreenchange', updateLabel);
+    document.addEventListener('webkitfullscreenchange', updateLabel);
+    updateLabel();
+
+    const headerStatus = document.querySelector('.header-status');
+    if (headerStatus) {
+        headerStatus.appendChild(btn);
+    } else {
+        btn.style.position = 'fixed';
+        btn.style.top = '12px';
+        btn.style.right = '12px';
+        btn.style.zIndex = '99997';
+        document.body.appendChild(btn);
+    }
+}
+
 function initAudioEngineOnLoad() {
     setTimeout(() => {
         window.soundEngine.startAutoSyncOnLoad();
         window.soundEngine.fetchWordAudioAudit();
+        initFullscreenButton();
     }, 400);
 }
 

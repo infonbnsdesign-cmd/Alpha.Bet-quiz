@@ -24,6 +24,8 @@ document.addEventListener('DOMContentLoaded', () => {
     const selectedBoxPillEl = document.getElementById('selectedBoxPill');
     const selectedBoxLabelEl = document.getElementById('selectedBoxLabel');
     const correctWordDisplayEl = document.getElementById('correctWordDisplay');
+    const pronunciationContainerEl = document.getElementById('pronunciationContainer');
+    const wordPronunciationDisplayEl = document.getElementById('wordPronunciationDisplay');
     const wordMeaningDisplayEl = document.getElementById('wordMeaningDisplay');
 
     // Audio Buttons
@@ -195,6 +197,14 @@ document.addEventListener('DOMContentLoaded', () => {
         if (window.soundEngine && data && data.word) {
             audioStatePillEl.textContent = '🔊 Playing Pronunciation...';
             audioStatePillEl.className = 'role-badge student';
+            // In split.html iframe, Student panel plays the audio so panels don't echo
+            if (window.self !== window.top) {
+                setTimeout(() => {
+                    audioStatePillEl.textContent = '✓ Played';
+                    audioStatePillEl.className = 'role-badge';
+                }, 1800);
+                return;
+            }
             window.soundEngine.speakWord(data.word, 
                 () => {},
                 () => {
@@ -210,6 +220,60 @@ document.addEventListener('DOMContentLoaded', () => {
         showToast(data.message || 'Action error', 'danger');
     });
 
+    function updateControlWordBankBanners(state) {
+        const mainContainer = document.querySelector('.control-main') || document.querySelector('main') || document.body;
+        let banner = document.getElementById('wordBankStatusBanner');
+
+        const needsWordBank = state.hasWordBank === false;
+        const shortage = state.wordShortage;
+
+        if (!needsWordBank && !shortage) {
+            if (banner) banner.remove();
+            return;
+        }
+
+        if (!banner) {
+            banner = document.createElement('div');
+            banner.id = 'wordBankStatusBanner';
+            banner.style.cssText = [
+                'display:flex',
+                'align-items:center',
+                'justify-content:space-between',
+                'gap:1rem',
+                'flex-wrap:wrap',
+                'padding:0.85rem 1.25rem',
+                'margin:0.75rem 1.25rem 0',
+                'border-radius:14px',
+                'background:rgba(245, 158, 11, 0.14)',
+                'border:1px solid rgba(245, 158, 11, 0.55)',
+                'color:#fef3c7',
+                'font-weight:700',
+                'font-size:0.92rem'
+            ].join(';');
+            mainContainer.prepend(banner);
+        }
+
+        if (needsWordBank) {
+            banner.innerHTML = `
+                <span>📚 <strong>Word Excel Required:</strong> Upload the competition's Word Excel (.xlsx / .xls) file to start the competition.</span>
+                <button type="button" id="bannerUploadWordBtn" class="btn btn-warning" style="padding:0.45rem 1rem;font-size:0.82rem;font-weight:800;">
+                    📤 Upload Word Excel
+                </button>
+            `;
+            const btn = banner.querySelector('#bannerUploadWordBtn');
+            if (btn) {
+                btn.onclick = () => {
+                    switchUploadPanel('words', true);
+                };
+            }
+        } else if (shortage) {
+            const msg = shortage.exhausted
+                ? `⚠ All competition words (${state.totalWordBankCount || 0}) have been used! Upload a new Word Excel file to continue (no word repetition).`
+                : `⚠ Word Shortage: Only ${shortage.remaining} unused unique word(s) remaining (${shortage.missingBoxes} box(es) omitted to prevent repetition).`;
+            banner.innerHTML = `<span>${msg}</span>`;
+        }
+    }
+
     // Render Dashboard
     function renderDashboard(state) {
         if (!state) return;
@@ -222,6 +286,9 @@ document.addEventListener('DOMContentLoaded', () => {
         if (questionsPerStudentInputEl) questionsPerStudentInputEl.value = qps;
 
         currentRoundTitleEl.textContent = state.currentRound;
+
+        // Word bank required / shortage banners
+        updateControlWordBankBanners(state);
 
         // Populate student dropdown
         const currentId = state.currentStudentId;
@@ -322,6 +389,15 @@ document.addEventListener('DOMContentLoaded', () => {
         selectedBoxPillEl.textContent = `BOX ${q.boxLabel}`;
         selectedBoxLabelEl.textContent = `STUDENT SELECTED: QUESTION ${q.boxLabel}`;
         correctWordDisplayEl.textContent = q.word;
+        if (wordPronunciationDisplayEl) {
+            if (q.pronunciation) {
+                wordPronunciationDisplayEl.textContent = q.pronunciation;
+                wordPronunciationDisplayEl.classList.remove('empty');
+            } else {
+                wordPronunciationDisplayEl.textContent = '—';
+                wordPronunciationDisplayEl.classList.add('empty');
+            }
+        }
         wordMeaningDisplayEl.textContent = q.meaning ? `"${q.meaning}"` : "(No definition provided)";
 
         // Preload audio for instant playback when teacher clicks "Play Word"
@@ -623,6 +699,15 @@ document.addEventListener('DOMContentLoaded', () => {
                             showToast(`⚠ ${data.missingAudio.missingCount} of ${data.missingAudio.totalWords} words are missing audio files!`, 'warning');
                         }
                     }
+                    if (data.wordShortage) {
+                        const s = data.wordShortage;
+                        showToast(
+                            s.exhausted
+                                ? '⚠ Uploaded Excel has 0 usable words!'
+                                : `⚠ Only ${s.remaining} unique words available — grid shows ${s.remaining} boxes (no repetition).`,
+                            'warning'
+                        );
+                    }
                     if (excelFileInputEl) excelFileInputEl.value = '';
                 } else {
                     showToast(`Upload failed: ${data.error}`, 'danger');
@@ -716,10 +801,77 @@ document.addEventListener('DOMContentLoaded', () => {
         });
     }
 
-    if (dismissScoreboardBtnEl) {
-        dismissScoreboardBtnEl.addEventListener('click', () => {
+    const nextStudentConfirmModalEl = document.getElementById('nextStudentConfirmModal');
+    const nextStudentSelectEl = document.getElementById('nextStudentSelect');
+    const nextStudentNameInputEl = document.getElementById('nextStudentNameInput');
+    const nextStudentNotifyMsgEl = document.getElementById('nextStudentNotifyMsg');
+    const confirmNextStudentBtnEl = document.getElementById('confirmNextStudentBtn');
+    const cancelNextStudentBtnEl = document.getElementById('cancelNextStudentBtn');
+
+    function openNextStudentConfirmModal() {
+        if (!nextStudentConfirmModalEl || !currentGameState) {
             socket.emit('teacher_dismiss_scoreboard');
             scoreboardModalEl.classList.remove('active');
+            return;
+        }
+
+        const students = currentGameState.students || [];
+        const curIdx = students.findIndex(s => s.id === currentGameState.currentStudentId);
+        const curStudent = curIdx >= 0 ? students[curIdx] : null;
+        const nextIdx = students.length > 0 ? ((curIdx >= 0 ? curIdx + 1 : 0) % students.length) : -1;
+        const suggested = nextIdx >= 0 ? students[nextIdx] : null;
+
+        if (nextStudentNotifyMsgEl) {
+            nextStudentNotifyMsgEl.textContent = curStudent
+                ? `${curStudent.name}'s turn is complete. Select or type the next student and click OK to confirm.`
+                : 'Select or type the next student and click OK to confirm.';
+        }
+
+        if (nextStudentSelectEl) {
+            nextStudentSelectEl.innerHTML = '';
+            students.forEach((s) => {
+                const opt = document.createElement('option');
+                opt.value = s.id;
+                opt.textContent = `${s.name} (${s.totalScore || 0} pts)`;
+                if (suggested && s.id === suggested.id) opt.selected = true;
+                nextStudentSelectEl.appendChild(opt);
+            });
+        }
+        if (nextStudentNameInputEl) {
+            nextStudentNameInputEl.value = '';
+        }
+
+        nextStudentConfirmModalEl.classList.add('active');
+    }
+
+    if (dismissScoreboardBtnEl) {
+        dismissScoreboardBtnEl.addEventListener('click', () => {
+            if (currentGameState && currentGameState.isScoreboardVisible) {
+                openNextStudentConfirmModal();
+            } else {
+                socket.emit('teacher_dismiss_scoreboard');
+                scoreboardModalEl.classList.remove('active');
+            }
+        });
+    }
+
+    if (cancelNextStudentBtnEl && nextStudentConfirmModalEl) {
+        cancelNextStudentBtnEl.addEventListener('click', () => {
+            nextStudentConfirmModalEl.classList.remove('active');
+        });
+    }
+
+    if (confirmNextStudentBtnEl && nextStudentConfirmModalEl) {
+        confirmNextStudentBtnEl.addEventListener('click', () => {
+            const newStudentName = nextStudentNameInputEl ? nextStudentNameInputEl.value.trim() : '';
+            const chosenId = nextStudentSelectEl ? nextStudentSelectEl.value : null;
+            socket.emit('teacher_confirm_next_student', {
+                studentId: chosenId,
+                newStudentName: newStudentName || undefined
+            });
+            nextStudentConfirmModalEl.classList.remove('active');
+            scoreboardModalEl.classList.remove('active');
+            showToast(newStudentName ? `Confirmed next student: ${newStudentName}` : 'Next student confirmed!', 'success');
         });
     }
 

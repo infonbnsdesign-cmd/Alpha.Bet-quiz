@@ -37,36 +37,47 @@ class WordsLoader {
         return { success: true };
     }
 
-    get20Questions(seedOffset = 0, excludeWords = []) {
-        if (!this.words || this.words.length === 0) {
-            return Array.from({ length: 20 }, (_, index) => {
-                const num = index + 1;
-                const pad = num < 10 ? `0${num}` : `${num}`;
-                return {
-                    id: `q_${num}_${Date.now()}`,
-                    boxNo: num,
-                    boxLabel: pad,
-                    word: `Word ${num}`,
-                    meaning: `Please upload word bank in Control Panel`,
-                    audioFile: `word_${num}.mp3`
-                };
-            });
+    get20Questions(seedOffset = 0, excludeWords = [], customBank = null) {
+        const sourceBank = Array.isArray(customBank) ? customBank : this.words;
+        if (!sourceBank || sourceBank.length === 0) {
+            return [];
         }
 
-        const available = this.words.filter(w => !excludeWords.includes(w.word.toLowerCase()));
-        const pool = available.length >= 20 ? available : this.words;
-        
+        const excludeSet = new Set(
+            (Array.isArray(excludeWords) ? excludeWords : [])
+                .map(w => String(w || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+
+        const uniqueBank = [];
+        const seen = new Set();
+        for (const item of sourceBank) {
+            const word = String(item?.word || '').trim();
+            if (!word) continue;
+            const key = word.toLowerCase();
+            if (seen.has(key)) continue;
+            seen.add(key);
+            if (!excludeSet.has(key)) {
+                uniqueBank.push({
+                    word,
+                    meaning: item?.meaning ? String(item.meaning).trim() : '',
+                    pronunciation: item?.pronunciation ? String(item.pronunciation).trim() : ''
+                });
+            }
+        }
+
+        if (uniqueBank.length === 0) {
+            return [];
+        }
+
         // Fisher-Yates shuffle for truly fresh and unpredictable question generation
-        const copy = [...pool];
+        const copy = [...uniqueBank];
         for (let i = copy.length - 1; i > 0; i--) {
             const j = Math.floor(Math.random() * (i + 1));
             [copy[i], copy[j]] = [copy[j], copy[i]];
         }
-        
-        const selected = [];
-        for (let i = 0; i < 20; i++) {
-            selected.push(copy[i % copy.length]);
-        }
+
+        const selected = copy.slice(0, 20);
 
         return selected.map((item, index) => {
             const num = index + 1;
@@ -77,12 +88,14 @@ class WordsLoader {
                 boxLabel: pad,
                 word: item.word,
                 meaning: item.meaning || '',
+                pronunciation: item.pronunciation || '',
                 audioFile: `${item.word.toLowerCase()}.mp3`
             };
         });
     }
 
-    parseExcel(buffer) {
+    parseExcel(buffer, options = {}) {
+        const { persistDefault = true } = options;
         try {
             const workbook = xlsx.read(buffer, { type: 'buffer' });
             const firstSheetName = workbook.SheetNames[0];
@@ -90,23 +103,42 @@ class WordsLoader {
             const rows = xlsx.utils.sheet_to_json(worksheet);
 
             const parsed = [];
+            const seen = new Set();
+            const getCell = (row, candidates) => {
+                for (const key of Object.keys(row)) {
+                    if (candidates.includes(key.trim().toLowerCase())) {
+                        return row[key];
+                    }
+                }
+                return '';
+            };
+
             for (const row of rows) {
-                const word = row['Words'] || row['words'] || row['Word'] || row['word'] || row['WORD'];
-                const meaning = row['Meanings'] || row['meanings'] || row['Meaning'] || row['meaning'] || row['MEANING'] || '';
+                const word = getCell(row, ['words', 'word']);
+                const meaning = getCell(row, ['meanings', 'meaning']);
+                const pronunciation = getCell(row, ['pronunciation', 'pronunciations']);
                 if (word && String(word).trim()) {
-                    parsed.push({
-                        word: String(word).trim(),
-                        meaning: String(meaning).trim()
-                    });
+                    const cleanWord = String(word).trim();
+                    const key = cleanWord.toLowerCase();
+                    if (!seen.has(key)) {
+                        seen.add(key);
+                        parsed.push({
+                            word: cleanWord,
+                            meaning: String(meaning || '').trim(),
+                            pronunciation: String(pronunciation || '').trim()
+                        });
+                    }
                 }
             }
 
             if (parsed.length > 0) {
-                this.words = parsed;
-                const jsonPath = path.join(__dirname, '../data/default_words.json');
-                fs.writeFileSync(jsonPath, JSON.stringify(this.words, null, 2), 'utf8');
-                console.log(`[WordsLoader] Successfully updated word bank with ${parsed.length} custom words.`);
-                return { success: true, count: parsed.length };
+                if (persistDefault) {
+                    this.words = parsed;
+                    const jsonPath = path.join(__dirname, '../data/default_words.json');
+                    fs.writeFileSync(jsonPath, JSON.stringify(this.words, null, 2), 'utf8');
+                }
+                console.log(`[WordsLoader] Successfully parsed ${parsed.length} unique custom words (persistDefault=${persistDefault}).`);
+                return { success: true, count: parsed.length, words: parsed };
             }
             return { success: false, error: 'No valid word rows found in sheet.' };
         } catch (err) {

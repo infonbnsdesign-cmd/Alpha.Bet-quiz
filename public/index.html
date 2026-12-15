@@ -946,7 +946,7 @@
                 return;
             }
             container.innerHTML = comps.map(c => `
-                <div class="competition-item">
+                <div class="competition-item" data-code="${c.code}">
                     <div class="comp-header">
                         <span class="comp-code">${c.code}</span>
                         <button class="btn-delete-comp" onclick="deleteCompetition('${c.code}')" title="Delete competition">✕</button>
@@ -1015,12 +1015,19 @@
                 });
                 const data = await res.json();
                 if (data.success) {
-                    showToast(`Created competition ${data.code}!`, 'success');
+                    showToast(`Created competition ${data.code}! Open Control, Display, or Student in a new tab below.`, 'success');
                     document.getElementById('createCompetitionForm').reset();
-                    loadCompetitions();
-                    setTimeout(() => {
-                        window.location.href = `/control/${data.code}`;
-                    }, 500);
+                    await loadCompetitions();
+                    const card = document.querySelector(`.competition-item[data-code="${data.code}"]`);
+                    if (card) {
+                        card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                        card.style.borderColor = '#00f0ff';
+                        card.style.boxShadow = '0 0 28px rgba(0, 240, 255, 0.55)';
+                        setTimeout(() => {
+                            card.style.borderColor = '';
+                            card.style.boxShadow = '';
+                        }, 3000);
+                    }
                 } else {
                     showToast(data.error || 'Failed to create competition', 'danger');
                 }

@@ -139,6 +139,7 @@ class GameState {
             boxLabel: q.boxLabel,
             word: q.word,
             meaning: q.meaning,
+            pronunciation: q.pronunciation || '',
             audioFile: q.audioFile,
             status: 'active',
             studentAnswer: '',

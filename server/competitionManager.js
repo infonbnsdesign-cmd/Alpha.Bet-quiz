@@ -101,13 +101,6 @@ class Competition {
     }
 
     getInitialState() {
-        const wordsLoader = require('./wordsLoader');
-        const questions = wordsLoader.get20Questions();
-        const gridState = {};
-        questions.forEach(q => {
-            gridState[q.boxNo] = 'available';
-        });
-
         return {
             competitionName: `ALPHA.bet 2026 - ${this.code}`,
             competitionCode: this.code,
@@ -120,8 +113,12 @@ class Competition {
                 { id: "s2", name: "Student 2", scoreR1: 0, scoreR2: 0, scoreTB: 0, totalScore: 0, questionsCompleted: 0 }
             ],
             currentStudentId: "s1",
-            questions: questions,
-            gridState: gridState,
+            wordBank: [],
+            hasWordBank: false,
+            questions: [],
+            gridState: {},
+            totalQuestions: 0,
+            wordShortage: null,
             usedWords: [],
             activeQuestion: null,
             lastResult: null,
@@ -141,6 +138,10 @@ class Competition {
                     if (parsed.isScoreboardVisible === undefined) parsed.isScoreboardVisible = false;
                     if (!parsed.roundSettings) parsed.roundSettings = { questionsPerStudent: 5, studentTypingEnabled: true };
                     if (parsed.roundSettings.studentTypingEnabled === undefined) parsed.roundSettings.studentTypingEnabled = true;
+                    if (!Array.isArray(parsed.wordBank)) parsed.wordBank = [];
+                    if (parsed.hasWordBank === undefined) parsed.hasWordBank = parsed.wordBank.length > 0;
+                    if (parsed.totalQuestions === undefined) parsed.totalQuestions = parsed.questions.length;
+                    if (parsed.wordShortage === undefined) parsed.wordShortage = null;
                     this.state = parsed;
                     console.log(`[Competition ${this.code}] Restored state from disk.`);
                     return;
@@ -185,6 +186,16 @@ class Competition {
             }
         }
 
+        const usedSet = new Set(
+            (Array.isArray(this.state.usedWords) ? this.state.usedWords : [])
+                .map(w => String(w || '').trim().toLowerCase())
+                .filter(Boolean)
+        );
+        const totalWordBankCount = Array.isArray(this.state.wordBank) ? this.state.wordBank.length : 0;
+        const remainingWordsCount = Array.isArray(this.state.wordBank)
+            ? this.state.wordBank.filter(w => w?.word && !usedSet.has(String(w.word).trim().toLowerCase())).length
+            : 0;
+
         return {
             competitionName: this.state.competitionName,
             competitionCode: this.state.competitionCode,
@@ -199,11 +210,18 @@ class Competition {
             activeQuestion: safeActiveQuestion,
             lastResult: this.state.lastResult,
             roundSettings: this.state.roundSettings,
-            totalQuestions: 20
+            hasWordBank: !!this.state.hasWordBank,
+            totalQuestions: Array.isArray(this.state.questions) ? this.state.questions.length : 0,
+            totalWordBankCount,
+            remainingWordsCount,
+            wordShortage: this.state.wordShortage || null
         };
     }
 
     selectQuestion(boxNo) {
+        if (!this.state.hasWordBank) {
+            return { success: false, error: "Please upload the competition Word Excel file first." };
+        }
         if (this.state.isPaused) {
             return { success: false, error: "Competition is currently paused." };
         }
@@ -214,7 +232,8 @@ class Competition {
             return { success: false, error: "A question is already active. Complete it before choosing another." };
         }
         const boxNumber = parseInt(boxNo, 10);
-        if (boxNumber < 1 || boxNumber > 20) {
+        const maxBox = Array.isArray(this.state.questions) ? this.state.questions.length : 0;
+        if (isNaN(boxNumber) || boxNumber < 1 || boxNumber > maxBox) {
             return { success: false, error: "Invalid question box number." };
         }
         if (this.state.gridState[boxNumber] === 'used') {
@@ -232,6 +251,7 @@ class Competition {
             boxLabel: q.boxLabel,
             word: q.word,
             meaning: q.meaning,
+            pronunciation: q.pronunciation || '',
             audioFile: q.audioFile,
             status: 'active',
             studentAnswer: '',
@@ -488,18 +508,53 @@ class Competition {
         this.state.currentRound = roundTitle;
         this.state.isScoreboardVisible = false;
 
-        const wordsLoader = require('./wordsLoader');
-        const freshQuestions = wordsLoader.get20Questions(0, this.state.usedWords);
-        this.state.questions = freshQuestions;
-        const cleanGrid = {};
-        freshQuestions.forEach(q => { cleanGrid[q.boxNo] = 'available'; });
-        this.state.gridState = cleanGrid;
-        this.state.activeQuestion = null;
-
+        this._buildGridFromWordBank();
         this.state.students.forEach(s => { s.questionsCompleted = 0; });
 
         this.saveState();
         return { success: true };
+    }
+
+    _buildGridFromWordBank() {
+        const wordsLoader = require('./wordsLoader');
+        const bank = Array.isArray(this.state.wordBank) ? this.state.wordBank : [];
+        const freshQuestions = this.state.hasWordBank
+            ? wordsLoader.get20Questions(0, this.state.usedWords, bank)
+            : [];
+
+        this.state.questions = freshQuestions;
+        this.state.totalQuestions = freshQuestions.length;
+        const cleanGrid = {};
+        freshQuestions.forEach(q => { cleanGrid[q.boxNo] = 'available'; });
+        this.state.gridState = cleanGrid;
+        this.state.activeQuestion = null;
+        this.state.isScoreboardVisible = false;
+
+        if (this.state.hasWordBank && freshQuestions.length < 20) {
+            this.state.wordShortage = {
+                remaining: freshQuestions.length,
+                requested: 20,
+                missingBoxes: 20 - freshQuestions.length,
+                exhausted: freshQuestions.length === 0
+            };
+        } else {
+            this.state.wordShortage = null;
+        }
+    }
+
+    setWordBank(words) {
+        const cleanWords = Array.isArray(words) ? words : [];
+        this.state.wordBank = cleanWords;
+        this.state.hasWordBank = cleanWords.length > 0;
+        this.state.usedWords = [];
+        this._buildGridFromWordBank();
+        this.saveState();
+        return {
+            success: true,
+            count: cleanWords.length,
+            totalQuestions: this.state.totalQuestions,
+            wordShortage: this.state.wordShortage
+        };
     }
 
     setPaused(isPaused) {
@@ -509,14 +564,7 @@ class Competition {
     }
 
     resetGrid() {
-        const wordsLoader = require('./wordsLoader');
-        const freshQuestions = wordsLoader.get20Questions(0, this.state.usedWords);
-        this.state.questions = freshQuestions;
-        const cleanGrid = {};
-        freshQuestions.forEach(q => { cleanGrid[q.boxNo] = 'available'; });
-        this.state.gridState = cleanGrid;
-        this.state.activeQuestion = null;
-        this.state.isScoreboardVisible = false;
+        this._buildGridFromWordBank();
         this.saveState();
         return { success: true };
     }
@@ -524,21 +572,27 @@ class Competition {
     resetEntireCompetition() {
         const savedQuestionsPerStudent = this.state.roundSettings?.questionsPerStudent || 5;
         const savedTyping = this.state.roundSettings?.studentTypingEnabled !== undefined ? this.state.roundSettings.studentTypingEnabled : true;
+        const savedWordBank = Array.isArray(this.state.wordBank) ? this.state.wordBank : [];
+        const savedHasWordBank = !!this.state.hasWordBank;
         this.state = this.getInitialState();
         this.state.roundSettings.questionsPerStudent = savedQuestionsPerStudent;
         this.state.roundSettings.studentTypingEnabled = savedTyping;
+        if (savedHasWordBank && savedWordBank.length > 0) {
+            this.state.wordBank = savedWordBank;
+            this.state.hasWordBank = true;
+            this._buildGridFromWordBank();
+        }
         this.saveState();
         return { success: true };
     }
 
     clearAllWords() {
-        const wordsLoader = require('./wordsLoader');
-        wordsLoader.clearWords();
-        this.state.questions = wordsLoader.get20Questions();
+        this.state.wordBank = [];
+        this.state.hasWordBank = false;
+        this.state.questions = [];
         this.state.gridState = {};
-        this.state.questions.forEach(q => {
-            this.state.gridState[q.boxNo] = 'available';
-        });
+        this.state.totalQuestions = 0;
+        this.state.wordShortage = null;
         this.state.usedWords = [];
         this.state.activeQuestion = null;
         this.saveState();

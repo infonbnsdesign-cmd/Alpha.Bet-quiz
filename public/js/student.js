@@ -143,15 +143,68 @@ document.addEventListener('DOMContentLoaded', () => {
         questionsProgressEl.textContent = `Completed: ${cur.questionsCompleted || 0} / ${qps}`;
     }
 
-    // Render 20-Question Grid
+    // Render 20-Question Grid (or dynamic count, no repetition)
+    function updateStudentGridDimensions(count) {
+        if (!questionGridEl) return;
+        const n = Math.max(1, count || 20);
+        const isPortrait = window.innerWidth < window.innerHeight || window.innerWidth <= 850;
+        let cols = isPortrait ? 4 : 5;
+        if (n !== 20) {
+            cols = isPortrait
+                ? Math.max(2, Math.min(4, Math.ceil(Math.sqrt(n))))
+                : Math.max(2, Math.min(5, Math.ceil(Math.sqrt(n * 1.25))));
+        }
+        const rows = Math.ceil(n / cols);
+        questionGridEl.style.setProperty('--grid-cols', String(cols));
+        questionGridEl.style.setProperty('--grid-rows', String(rows));
+    }
+
     function renderGrid(state) {
         if (!state) return;
         questionGridEl.innerHTML = '';
 
+        const gridTitleEl = document.querySelector('.grid-title');
+
+        if (state.hasWordBank === false) {
+            if (gridTitleEl) gridTitleEl.textContent = 'COMPETITION WORD GRID';
+            questionGridEl.innerHTML = `
+                <div class="grid-empty-notice">
+                    <div style="font-size:2.5rem;">📚</div>
+                    <div style="color:#fbbf24;">Waiting for host to upload the competition Word Excel (.xlsx)...</div>
+                </div>
+            `;
+            return;
+        }
+
         const gridState = state.gridState || {};
+        const totalQuestions = typeof state.totalQuestions === 'number'
+            ? state.totalQuestions
+            : Object.keys(gridState).length;
+
+        if (totalQuestions === 0 || state.wordShortage?.exhausted) {
+            if (gridTitleEl) gridTitleEl.textContent = '0-QUESTION GRID';
+            questionGridEl.innerHTML = `
+                <div class="grid-empty-notice">
+                    <div style="font-size:2.5rem;">✅</div>
+                    <div style="color:#fbbf24;">All competition words have been used!</div>
+                    <div style="font-size:0.9rem;">Waiting for host to upload a new Word Excel file.</div>
+                </div>
+            `;
+            return;
+        }
+
+        if (gridTitleEl) {
+            const shortageSuffix = state.wordShortage && state.wordShortage.remaining < 20
+                ? ` (${state.wordShortage.remaining} UNIQUE REMAINING)`
+                : '';
+            gridTitleEl.textContent = `${totalQuestions}-QUESTION GRID${shortageSuffix}`;
+        }
+
+        updateStudentGridDimensions(totalQuestions);
+
         const isPaused = state.isPaused;
 
-        for (let i = 1; i <= 20; i++) {
+        for (let i = 1; i <= totalQuestions; i++) {
             const pad = i < 10 ? `0${i}` : `${i}`;
             const status = gridState[i] || 'available';
 
@@ -172,6 +225,21 @@ document.addEventListener('DOMContentLoaded', () => {
 
             questionGridEl.appendChild(box);
         }
+    }
+
+    window.addEventListener('resize', () => {
+        if (currentGameState && currentGameState.totalQuestions) {
+            updateStudentGridDimensions(currentGameState.totalQuestions);
+        }
+    });
+
+    const studentPlayAgainBtn = document.getElementById('studentPlayAgainBtn');
+    if (studentPlayAgainBtn) {
+        studentPlayAgainBtn.addEventListener('click', () => {
+            if (window.soundEngine) window.soundEngine.unlockAudio();
+            audioStatusEl.innerHTML = `<span class="sound-bars"><span class="sound-bar"></span><span class="sound-bar"></span><span class="sound-bar"></span><span class="sound-bar"></span><span class="sound-bar"></span></span> Replaying pronunciation...`;
+            socket.emit('student_request_audio');
+        });
     }
 
     // Student Selects a Box
