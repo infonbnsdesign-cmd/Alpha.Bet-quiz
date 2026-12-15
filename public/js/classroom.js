@@ -264,6 +264,13 @@ document.getElementById('wordFileInput').addEventListener('change', async (e) =>
             });
         }
         validateSetup();
+
+        if (window.soundEngine && typeof window.soundEngine.checkWordsAudio === 'function') {
+            const audit = await window.soundEngine.checkWordsAudio(setupWordBank, { broadcast: true });
+            if (audit && audit.missingCount > 0) {
+                showToast(`⚠ ${audit.missingCount} of ${audit.totalWords} words are missing audio files!`, 'warning');
+            }
+        }
     } catch (err) {
         status.textContent = `❌ Error: ${err.message}`;
         status.className = 'setup-upload-status err';
@@ -306,14 +313,20 @@ document.getElementById('startSessionBtn').addEventListener('click', async () =>
     // Auto-save student list for this grade
     saveStudentsForGrade(STATE.selectedGrade, names);
 
-    // Word bank
-    let rawWords = setupWordBank.length ? setupWordBank : await loadDefaultWords();
-    if (STATE.selectedGrade !== 'all') {
-        rawWords = rawWords.filter(w => String(w.grade || '') === STATE.selectedGrade);
+    // Word bank (only uploaded words — no hardcoded/pre-loaded defaults)
+    const baseWords = setupWordBank.length ? setupWordBank : await loadDefaultWords();
+    if (!baseWords.length) {
+        showToast('Please upload a Word Excel (.xlsx) file first!', 'warning');
+        return;
     }
-    if (!rawWords.length) {
-        showToast('No words found for selected grade — loaded default words', 'warning');
-        rawWords = setupWordBank.length ? setupWordBank : await loadDefaultWords();
+
+    let rawWords = baseWords;
+    if (STATE.selectedGrade !== 'all') {
+        rawWords = baseWords.filter(w => String(w.grade || '') === STATE.selectedGrade);
+        if (!rawWords.length) {
+            showToast(`No words found for Grade ${STATE.selectedGrade} — using all ${baseWords.length} uploaded words`, 'warning');
+            rawWords = baseWords;
+        }
     }
 
     STATE.allWords  = shuffle([...rawWords]);
@@ -817,7 +830,7 @@ document.getElementById('newSessionBtn').addEventListener('click', () => {
     setupWordBank = [];
     document.getElementById('studentNamesInput').value  = '';
     document.getElementById('studentUploadStatus').textContent = 'No file selected';
-    document.getElementById('wordUploadStatus').textContent    = 'Using default word bank';
+    document.getElementById('wordUploadStatus').textContent    = 'No word bank uploaded (please upload Excel)';
     document.getElementById('startSessionBtn').disabled = true;
     updateGradeMemoryCard(document.getElementById('gradeFilterSelect').value);
     document.getElementById('setupOverlay').classList.remove('hidden');

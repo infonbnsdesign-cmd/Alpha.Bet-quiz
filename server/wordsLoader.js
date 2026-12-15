@@ -21,14 +21,8 @@ class WordsLoader {
             console.error('[WordsLoader] Error loading default_words.json:', e);
         }
 
-        // Fallback words if file is missing
-        this.words = [
-            { word: "Beautiful", meaning: "pleasing the senses or mind aesthetically" },
-            { word: "Abundance", meaning: "a very large quantity of something" },
-            { word: "Courage", meaning: "the ability to do something that frightens one" },
-            { word: "Knowledge", meaning: "facts, information, and skills acquired through experience" },
-            { word: "Victory", meaning: "an act of defeating an enemy or opponent in a competition" }
-        ];
+        // No pre-loaded fallback words — require user-uploaded words
+        this.words = [];
     }
 
     clearWords() {

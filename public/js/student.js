@@ -51,6 +51,18 @@ document.addEventListener('DOMContentLoaded', () => {
     socket.on('connect', registerRole);
     registerRole();
 
+    socket.on('word_audio_audit', (audit) => {
+        if (window.soundEngine && typeof window.soundEngine.showMissingAudioAlert === 'function') {
+            window.soundEngine.showMissingAudioAlert(audit);
+        }
+    });
+
+    socket.on('audio_cache_updated', (payload) => {
+        if (window.soundEngine && typeof window.soundEngine.handleServerAudioUpdate === 'function') {
+            window.soundEngine.handleServerAudioUpdate(payload);
+        }
+    });
+
     // Handle State Updates
     socket.on('state_update', (state) => {
         currentGameState = state;

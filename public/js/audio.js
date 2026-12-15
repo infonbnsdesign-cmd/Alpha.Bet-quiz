@@ -8,6 +8,7 @@
 const AUDIO_CACHE_NAME = 'alphabet-audio-cache-v1';
 const AUDIO_DB_NAME = 'alphabet-audio-db-v1';
 const AUDIO_STORE_NAME = 'audio_files';
+const AUDIO_VERSIONS_KEY = 'alphabet_audio_versions_v1';
 
 class SoundEngine {
     constructor() {
@@ -487,22 +488,31 @@ class SoundEngine {
         this.isCaching = true;
 
         try {
-            const res = await fetch('/api/audio/list');
-            const data = await res.json();
-            const words = data.words || [];
+            let words = [];
+            let versions = {};
+            if (options.manifest) {
+                words = options.manifest.words || [];
+                versions = options.manifest.versions || {};
+            } else {
+                const res = await fetch('/api/audio/list', { cache: 'no-store' });
+                const data = await res.json();
+                words = data.words || [];
+                versions = data.versions || {};
+            }
+
+            const { storedVersions, toDownload } = await this._diffManifest(words, versions, Boolean(options.force));
 
             if (!words.length) {
                 this.isCaching = false;
+                this._notifyCacheListeners();
                 if (onComplete) onComplete(0, 0);
                 return;
             }
 
-            const existingKeys = options.force ? new Set() : await this.getAllStoredKeys();
-            const missingWords = words.filter(w => !existingKeys.has(this.normalizeWord(w)));
             const total = words.length;
-            let completed = total - missingWords.length;
+            let completed = total - toDownload.length;
 
-            if (missingWords.length === 0) {
+            if (toDownload.length === 0) {
                 this.isCaching = false;
                 if (onProgress) onProgress(total, total, '', 100);
                 if (onComplete) onComplete(total, 0);
@@ -511,7 +521,7 @@ class SoundEngine {
 
             if (onProgress) {
                 const initPct = Math.round((completed / total) * 100);
-                onProgress(completed, total, missingWords[0], initPct);
+                onProgress(completed, total, toDownload[0], initPct);
             }
 
             const CONCURRENCY = 6;
@@ -519,17 +529,23 @@ class SoundEngine {
             let downloadedCount = 0;
 
             const downloadWorker = async () => {
-                while (index < missingWords.length) {
+                while (index < toDownload.length) {
                     const currentIndex = index++;
-                    const word = missingWords[currentIndex];
+                    const word = toDownload[currentIndex];
                     const cleanWord = this.normalizeWord(word);
-                    const url = `/api/audio-lookup/${encodeURIComponent(cleanWord)}`;
+                    const ver = versions[cleanWord];
+                    const url = `/api/audio-lookup/${encodeURIComponent(cleanWord)}${ver ? `?v=${encodeURIComponent(ver)}` : ''}`;
 
                     try {
-                        const audioRes = await fetch(url);
+                        const audioRes = await fetch(url, { cache: 'reload' });
                         if (audioRes.ok) {
                             const blob = await audioRes.blob();
                             await this.putStoredAudioBlob(cleanWord, blob);
+                            if (ver) storedVersions[cleanWord] = ver;
+                            if (this.preloadedWord === cleanWord) {
+                                this.preloadedWord = null;
+                                this.preloadedAudio = null;
+                            }
                             downloadedCount++;
                         }
                     } catch (err) {
@@ -545,11 +561,12 @@ class SoundEngine {
             };
 
             const workers = [];
-            for (let i = 0; i < Math.min(CONCURRENCY, missingWords.length); i++) {
+            for (let i = 0; i < Math.min(CONCURRENCY, toDownload.length); i++) {
                 workers.push(downloadWorker());
             }
 
             await Promise.all(workers);
+            this.saveStoredAudioVersions(storedVersions);
             this.isCaching = false;
             this._notifyCacheListeners();
             if (onComplete) onComplete(total, downloadedCount);
@@ -557,6 +574,62 @@ class SoundEngine {
             this.isCaching = false;
             if (onError) onError(e.message || 'Failed to download audio files.');
         }
+    }
+
+    getStoredAudioVersions() {
+        try {
+            const raw = localStorage.getItem(AUDIO_VERSIONS_KEY);
+            return raw ? JSON.parse(raw) : {};
+        } catch (e) {
+            return {};
+        }
+    }
+
+    saveStoredAudioVersions(versions) {
+        try {
+            localStorage.setItem(AUDIO_VERSIONS_KEY, JSON.stringify(versions || {}));
+        } catch (e) {}
+    }
+
+    async _diffManifest(words = [], versions = {}, force = false) {
+        const existingKeys = await this.getAllStoredKeys();
+        const storedVersions = force ? {} : this.getStoredAudioVersions();
+        const serverWordSet = new Set(words.map(w => this.normalizeWord(w)).filter(Boolean));
+
+        // Remove deleted / orphaned audio files from local browser cache
+        let pruned = false;
+        for (const key of existingKeys) {
+            if (!serverWordSet.has(key)) {
+                await this.deleteStoredAudioBlob(key);
+                delete storedVersions[key];
+                if (this.preloadedWord === key) {
+                    this.preloadedWord = null;
+                    this.preloadedAudio = null;
+                }
+                pruned = true;
+            }
+        }
+        for (const key of Object.keys(storedVersions)) {
+            if (!serverWordSet.has(key)) {
+                delete storedVersions[key];
+                pruned = true;
+            }
+        }
+        if (pruned) {
+            this.saveStoredAudioVersions(storedVersions);
+        }
+
+        // Identify missing or outdated (replaced) audio files
+        const toDownload = words.filter((w) => {
+            const clean = this.normalizeWord(w);
+            if (!clean) return false;
+            if (force || !existingKeys.has(clean)) return true;
+            const serverVer = versions[clean];
+            if (serverVer && storedVersions[clean] !== serverVer) return true;
+            return false;
+        });
+
+        return { existingKeys, storedVersions, toDownload, pruned };
     }
 
     async invalidateAndRecache(words = []) {
@@ -590,6 +663,9 @@ class SoundEngine {
                 await caches.delete(AUDIO_CACHE_NAME);
             } catch (e) {}
         }
+        try {
+            localStorage.removeItem(AUDIO_VERSIONS_KEY);
+        } catch (e) {}
         this._notifyCacheListeners();
         console.log('[AudioCache] Cleared audio cache');
     }
@@ -659,19 +735,33 @@ class SoundEngine {
     }
 
     async startAutoSyncOnLoad() {
-        if (!this.shouldAutoDownloadOnPage()) return;
-
         try {
-            const res = await fetch('/api/audio/list');
+            const res = await fetch('/api/audio/list', { cache: 'no-store' });
             const data = await res.json();
             const words = data.words || [];
-            if (!words.length) return;
+            const versions = data.versions || {};
 
-            const existingKeys = await this.getAllStoredKeys();
-            const missingCount = words.filter(w => !existingKeys.has(this.normalizeWord(w))).length;
+            const { existingKeys, storedVersions, toDownload, pruned } = await this._diffManifest(words, versions, false);
 
-            if (missingCount === 0) {
-                return; // Already 100% cached on this machine
+            // On student screens, only prune deleted files & refresh already-cached words that changed
+            if (!this.shouldAutoDownloadOnPage()) {
+                const staleCached = toDownload.filter(w => existingKeys.has(this.normalizeWord(w)));
+                for (const w of staleCached) {
+                    const clean = this.normalizeWord(w);
+                    if (await this.cacheSingleWord(clean, true).catch(() => false)) {
+                        if (versions[clean]) storedVersions[clean] = versions[clean];
+                    }
+                }
+                if (staleCached.length || pruned) {
+                    this.saveStoredAudioVersions(storedVersions);
+                    this._notifyCacheListeners();
+                }
+                return;
+            }
+
+            if (!words.length || toDownload.length === 0) {
+                if (pruned) this._notifyCacheListeners();
+                return; // Already 100% up-to-date on this machine
             }
 
             const pill = this.ensureSyncPill();
@@ -696,7 +786,7 @@ class SoundEngine {
                     if (pctEl) pctEl.textContent = '100%';
                     if (barEl) barEl.style.width = '100%';
                     if (subEl) subEl.textContent = downloaded > 0
-                        ? `Downloaded ${downloaded} new files (${total} total)`
+                        ? `Synced ${downloaded} updated file(s) (${total} total)`
                         : `All ${total} audio files cached locally`;
                     setTimeout(() => {
                         pill.style.opacity = '0';
@@ -713,20 +803,192 @@ class SoundEngine {
                         pill.style.opacity = '0';
                         setTimeout(() => { pill.style.display = 'none'; }, 350);
                     }, 4500);
-                }
+                },
+                { manifest: { words, versions } }
             );
         } catch (e) {
             console.warn('[Audio] Auto-sync check failed:', e);
+        }
+    }
+
+    async handleServerAudioUpdate(payload) {
+        if (!payload) return;
+        const words = Array.isArray(payload.words) ? payload.words : [];
+        const versions = payload.versions || {};
+        try {
+            const { existingKeys, storedVersions, toDownload, pruned } = await this._diffManifest(words, versions, false);
+            if (!this.shouldAutoDownloadOnPage()) {
+                const staleCached = toDownload.filter(w => existingKeys.has(this.normalizeWord(w)));
+                for (const w of staleCached) {
+                    const clean = this.normalizeWord(w);
+                    if (await this.cacheSingleWord(clean, true).catch(() => false)) {
+                        if (versions[clean]) storedVersions[clean] = versions[clean];
+                    }
+                }
+                if (staleCached.length || pruned) {
+                    this.saveStoredAudioVersions(storedVersions);
+                    this._notifyCacheListeners();
+                }
+                return;
+            }
+            if (toDownload.length > 0) {
+                await this.cacheAllAudio(null, null, null, { manifest: { words, versions } });
+            } else if (pruned) {
+                this._notifyCacheListeners();
+            }
+        } catch (e) {
+            console.warn('[Audio] Live audio update sync failed:', e);
+        }
+    }
+
+    // ============================================================
+    // WORD AUDIO AUDIT NOTIFICATION (ALL PAGES)
+    // ============================================================
+    _escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;');
+    }
+
+    async fetchWordAudioAudit(code) {
+        const path = (window.location.pathname || '/').toLowerCase();
+        if (window.self !== window.top && path.startsWith('/display')) return null;
+
+        try {
+            const compCode = code || new URLSearchParams(window.location.search).get('code');
+            const url = compCode
+                ? `/api/audio/check-words?code=${encodeURIComponent(compCode)}`
+                : '/api/audio/check-words';
+            const res = await fetch(url);
+            if (!res.ok) return null;
+            const audit = await res.json();
+            if (audit && audit.success) {
+                this.showMissingAudioAlert(audit);
+            }
+            return audit;
+        } catch (e) {
+            console.warn('[Audio] Word audio audit fetch failed:', e);
+            return null;
+        }
+    }
+
+    async checkWordsAudio(words, options = {}) {
+        try {
+            const res = await fetch('/api/audio/check-words', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    words: Array.isArray(words) ? words : [],
+                    broadcast: Boolean(options.broadcast),
+                    code: options.code || undefined
+                })
+            });
+            if (!res.ok) return null;
+            const audit = await res.json();
+            if (audit && audit.success) {
+                this.showMissingAudioAlert(audit);
+            }
+            return audit;
+        } catch (e) {
+            console.warn('[Audio] Word audio check failed:', e);
+            return null;
+        }
+    }
+
+    showMissingAudioAlert(audit) {
+        const path = (window.location.pathname || '/').toLowerCase();
+        if (window.self !== window.top && path.startsWith('/display')) return;
+
+        let pill = document.getElementById('missingAudioAlertPill');
+        if (!audit || !audit.missingCount || audit.missingCount <= 0) {
+            if (pill) pill.remove();
+            return;
+        }
+
+        const missingWords = Array.isArray(audit.missingWords) ? audit.missingWords : [];
+        const totalWords = audit.totalWords || missingWords.length;
+        const missingCount = audit.missingCount || missingWords.length;
+        const previewLimit = 8;
+        const hasMore = missingWords.length > previewLimit;
+
+        if (!pill) {
+            pill = document.createElement('div');
+            pill.id = 'missingAudioAlertPill';
+            pill.style.cssText = [
+                'position:fixed',
+                'bottom:16px',
+                'left:16px',
+                'z-index:99998',
+                'background:rgba(24, 14, 12, 0.96)',
+                'backdrop-filter:blur(12px)',
+                'border:1px solid rgba(245, 158, 11, 0.65)',
+                'border-radius:14px',
+                'padding:12px 14px',
+                'min-width:270px',
+                'max-width:min(440px, calc(100vw - 32px))',
+                'box-shadow:0 12px 34px rgba(0,0,0,0.55)',
+                'color:#fef3c7',
+                'font-family:system-ui,-apple-system,sans-serif',
+                'font-size:12px'
+            ].join(';');
+            document.body.appendChild(pill);
+        }
+
+        const previewHtml = missingWords.slice(0, previewLimit)
+            .map(w => `<span style="display:inline-block;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.35);color:#fde68a;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;">${this._escapeHtml(w)}</span>`)
+            .join('');
+        const allHtml = missingWords
+            .map(w => `<span style="display:inline-block;background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.35);color:#fde68a;padding:2px 7px;border-radius:999px;font-size:11px;font-weight:700;">${this._escapeHtml(w)}</span>`)
+            .join('');
+
+        pill.innerHTML = `
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:6px;">
+                <span style="font-weight:800;color:#fbbf24;font-size:13px;">⚠ Missing Audio: ${missingCount} / ${totalWords} word${totalWords === 1 ? '' : 's'}</span>
+                <button type="button" id="missingAudioDismissBtn" aria-label="Dismiss missing audio alert" style="background:transparent;border:none;color:#cbd5e1;font-size:14px;font-weight:800;cursor:pointer;padding:2px 6px;line-height:1;">✕</button>
+            </div>
+            <div style="font-size:11px;color:#fcd34d;opacity:0.9;margin-bottom:7px;">
+                These words have no local audio file (Web Speech fallback will be used):
+            </div>
+            <div id="missingAudioWordsWrap" style="display:flex;flex-wrap:wrap;gap:4px;max-height:140px;overflow-y:auto;">
+                ${previewHtml}
+                ${hasMore ? `<span id="missingAudioMoreBadge" style="font-size:11px;color:#fbbf24;font-weight:700;padding:2px 4px;">+${missingWords.length - previewLimit} more</span>` : ''}
+            </div>
+            ${hasMore ? `<button type="button" id="missingAudioToggleBtn" style="margin-top:7px;background:rgba(245,158,11,0.15);border:1px solid rgba(245,158,11,0.4);color:#fde68a;border-radius:8px;padding:3px 9px;font-size:11px;font-weight:700;cursor:pointer;">Show all (${missingWords.length})</button>` : ''}
+        `;
+
+        const dismissBtn = pill.querySelector('#missingAudioDismissBtn');
+        if (dismissBtn) {
+            dismissBtn.onclick = () => pill.remove();
+        }
+
+        const toggleBtn = pill.querySelector('#missingAudioToggleBtn');
+        const wordsWrap = pill.querySelector('#missingAudioWordsWrap');
+        if (toggleBtn && wordsWrap) {
+            let expanded = false;
+            toggleBtn.onclick = () => {
+                expanded = !expanded;
+                wordsWrap.innerHTML = expanded
+                    ? allHtml
+                    : `${previewHtml}<span style="font-size:11px;color:#fbbf24;font-weight:700;padding:2px 4px;">+${missingWords.length - previewLimit} more</span>`;
+                toggleBtn.textContent = expanded ? 'Show less' : `Show all (${missingWords.length})`;
+            };
         }
     }
 }
 
 window.soundEngine = new SoundEngine();
 
+function initAudioEngineOnLoad() {
+    setTimeout(() => {
+        window.soundEngine.startAutoSyncOnLoad();
+        window.soundEngine.fetchWordAudioAudit();
+    }, 400);
+}
+
 if (document.readyState === 'loading') {
-    document.addEventListener('DOMContentLoaded', () => {
-        setTimeout(() => window.soundEngine.startAutoSyncOnLoad(), 400);
-    });
+    document.addEventListener('DOMContentLoaded', initAudioEngineOnLoad);
 } else {
-    setTimeout(() => window.soundEngine.startAutoSyncOnLoad(), 400);
+    initAudioEngineOnLoad();
 }

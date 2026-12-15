@@ -143,6 +143,18 @@ document.addEventListener('DOMContentLoaded', () => {
     socket.on('connect', registerRole);
     registerRole();
 
+    socket.on('word_audio_audit', (audit) => {
+        if (window.soundEngine && typeof window.soundEngine.showMissingAudioAlert === 'function') {
+            window.soundEngine.showMissingAudioAlert(audit);
+        }
+    });
+
+    socket.on('audio_cache_updated', (payload) => {
+        if (window.soundEngine && typeof window.soundEngine.handleServerAudioUpdate === 'function') {
+            window.soundEngine.handleServerAudioUpdate(payload);
+        }
+    });
+
     // Handle State Updates
     socket.on('state_update', (state) => {
         const currentStudentId = state.currentStudentId;
@@ -603,6 +615,14 @@ document.addEventListener('DOMContentLoaded', () => {
                 const data = await res.json();
                 if (data.success) {
                     showToast(`✅ Word bank updated with ${data.count} words.`, 'success');
+                    if (data.missingAudio) {
+                        if (window.soundEngine && typeof window.soundEngine.showMissingAudioAlert === 'function') {
+                            window.soundEngine.showMissingAudioAlert(data.missingAudio);
+                        }
+                        if (data.missingAudio.missingCount > 0) {
+                            showToast(`⚠ ${data.missingAudio.missingCount} of ${data.missingAudio.totalWords} words are missing audio files!`, 'warning');
+                        }
+                    }
                     if (excelFileInputEl) excelFileInputEl.value = '';
                 } else {
                     showToast(`Upload failed: ${data.error}`, 'danger');

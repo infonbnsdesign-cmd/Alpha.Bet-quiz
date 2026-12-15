@@ -39,10 +39,12 @@ const AUDIO_EXTS = ['.mp3', '.wav', '.ogg', '.m4a', '.aac'];
 // Maps normalized word name -> absolute file path
 // Built once at startup, refreshed only on upload/delete
 let audioCache = new Map();
+let audioVersionCache = new Map();
 
 function buildAudioCache() {
     const startTime = Date.now();
     const newCache = new Map();
+    const newVersionCache = new Map();
     const bankPath = path.join(publicPath, 'audio/bank');
     const bankWordPath = path.join(publicPath, 'audio/bank/word');
 
@@ -59,23 +61,24 @@ function buildAudioCache() {
     for (const target of scanTargets) {
         if (!target.dir || !fs.existsSync(target.dir)) continue;
         try {
-            scanDir(target.dir, newCache, target.recursive);
+            scanDir(target.dir, newCache, newVersionCache, target.recursive);
         } catch (e) {
             console.warn(`[AudioCache] Error scanning ${target.dir}:`, e.message);
         }
     }
 
     audioCache = newCache;
+    audioVersionCache = newVersionCache;
     console.log(`[AudioCache] Built cache with ${audioCache.size} word audio files in ${Date.now() - startTime}ms`);
 }
 
-function scanDir(dir, cache, recursive = true) {
+function scanDir(dir, cache, versionCache, recursive = true) {
     const entries = fs.readdirSync(dir, { withFileTypes: true });
     for (const entry of entries) {
         const fullPath = path.join(dir, entry.name);
         if (entry.isDirectory()) {
             if (recursive) {
-                scanDir(fullPath, cache, true);
+                scanDir(fullPath, cache, versionCache, true);
             }
         } else if (entry.isFile()) {
             const ext = path.extname(entry.name).toLowerCase();
@@ -84,6 +87,12 @@ function scanDir(dir, cache, recursive = true) {
                     .toLowerCase()
                     .replace(/[^a-z0-9_-]/g, '_');
                 cache.set(normalizedName, fullPath);
+                try {
+                    const stat = fs.statSync(fullPath);
+                    versionCache.set(normalizedName, `${Math.round(stat.mtimeMs)}-${stat.size}`);
+                } catch (e) {
+                    versionCache.set(normalizedName, '0');
+                }
             }
         }
     }
@@ -104,13 +113,78 @@ function refreshAudioCache() {
     buildAudioCache();
 }
 
+let latestWordAudioAudit = null;
+
+function readDefaultWordsList() {
+    try {
+        const jsonPath = path.join(__dirname, '../data/default_words.json');
+        if (fs.existsSync(jsonPath)) {
+            const parsed = JSON.parse(fs.readFileSync(jsonPath, 'utf8'));
+            if (Array.isArray(parsed)) return parsed;
+        }
+    } catch (e) {
+        console.warn('[AudioAudit] Failed to read default_words.json:', e.message);
+    }
+    return Array.isArray(wordsLoader.words) ? wordsLoader.words : [];
+}
+
+function checkWordsAudio(words = []) {
+    buildAudioCache();
+    const uniqueWords = new Map();
+    for (const item of Array.isArray(words) ? words : []) {
+        const raw = typeof item === 'string' ? item : item?.word;
+        if (!raw) continue;
+        const word = String(raw).trim();
+        if (!word) continue;
+        const key = word.toLowerCase();
+        if (!uniqueWords.has(key)) {
+            uniqueWords.set(key, word);
+        }
+    }
+
+    const missingWords = [];
+    let presentCount = 0;
+    for (const word of uniqueWords.values()) {
+        const filePath = findAudioFileForWord(word);
+        if (filePath && fs.existsSync(filePath)) {
+            presentCount++;
+        } else {
+            missingWords.push(word);
+        }
+    }
+
+    return {
+        totalWords: uniqueWords.size,
+        presentCount,
+        missingCount: missingWords.length,
+        missingWords
+    };
+}
+
+function emitWordAudioAudit(code, audit) {
+    latestWordAudioAudit = {
+        code: code || null,
+        updatedAt: Date.now(),
+        ...audit
+    };
+    io.emit('word_audio_audit', latestWordAudioAudit);
+    return latestWordAudioAudit;
+}
+
+function emitAudioCacheUpdated() {
+    io.emit('audio_cache_updated', {
+        words: Array.from(audioCache.keys()),
+        versions: Object.fromEntries(audioVersionCache)
+    });
+}
+
 // API: Audio lookup — now instant via cache
 app.get('/api/audio-lookup/:word', (req, res) => {
     const word = req.params.word;
     const filePath = findAudioFileForWord(word);
     if (filePath && fs.existsSync(filePath)) {
         res.set({
-            'Cache-Control': 'public, max-age=86400',
+            'Cache-Control': 'public, max-age=0, must-revalidate',
             'X-Audio-Source': 'cached-lookup'
         });
         return res.sendFile(filePath);
@@ -121,7 +195,44 @@ app.get('/api/audio-lookup/:word', (req, res) => {
 // API: Get full list of available audio words for offline device caching
 app.get('/api/audio/list', (req, res) => {
     const list = Array.from(audioCache.keys());
-    res.json({ success: true, count: list.length, words: list });
+    res.json({
+        success: true,
+        count: list.length,
+        words: list,
+        versions: Object.fromEntries(audioVersionCache)
+    });
+});
+
+// API: Check which words have/miss audio files (reads competition ?code= or data/default_words.json)
+app.get('/api/audio/check-words', (req, res) => {
+    const rawCode = req.query?.code ? String(req.query.code).trim().toUpperCase() : null;
+    let words = null;
+    let code = null;
+
+    if (rawCode && /^[A-Z0-9_-]+$/.test(rawCode) && competitionManager.hasCompetition(rawCode)) {
+        const comp = competitionManager.getCompetition(rawCode);
+        words = comp?.state?.questions || [];
+        code = rawCode;
+    } else {
+        words = readDefaultWordsList();
+        code = latestWordAudioAudit?.code || null;
+    }
+
+    const audit = checkWordsAudio(words);
+    return res.json({ success: true, code, ...audit });
+});
+
+// API: Check an arbitrary list of words (strings or { word } objects) for missing audio
+app.post('/api/audio/check-words', (req, res) => {
+    if (!Array.isArray(req.body?.words)) {
+        return res.status(400).json({ success: false, error: 'Request body must include a words array.' });
+    }
+    const audit = checkWordsAudio(req.body.words);
+    if (req.body.broadcast === true) {
+        const code = req.body.code ? String(req.body.code).trim().toUpperCase() : null;
+        emitWordAudioAudit(code, audit);
+    }
+    return res.json({ success: true, ...audit });
 });
 
 // Serve direct /audio/:filename requests with cached fallback
@@ -130,7 +241,7 @@ app.get('/audio/:filename', (req, res, next) => {
     const wordName = path.basename(rawName, path.extname(rawName));
     const filePath = findAudioFileForWord(wordName);
     if (filePath && fs.existsSync(filePath)) {
-        res.set({ 'Cache-Control': 'public, max-age=86400' });
+        res.set({ 'Cache-Control': 'public, max-age=0, must-revalidate' });
         return res.sendFile(filePath);
     }
     next();
@@ -264,7 +375,9 @@ app.post('/api/competitions/:code/upload-words', requireCompetition, excelUpload
     if (result.success) {
         req.competition.resetGrid();
         broadcastState(req.competition);
-        return res.json({ success: true, count: result.count });
+        const missingAudio = checkWordsAudio(wordsLoader.words);
+        emitWordAudioAudit(req.competition.code, missingAudio);
+        return res.json({ success: true, count: result.count, missingAudio });
     }
     return res.status(400).json({ success: false, error: result.error });
 });
@@ -273,6 +386,13 @@ app.post('/api/competitions/:code/upload-words', requireCompetition, excelUpload
 app.post('/api/competitions/:code/clear-words', requireCompetition, (req, res) => {
     req.competition.clearAllWords();
     broadcastState(req.competition);
+    refreshAudioCache();
+    emitWordAudioAudit(req.competition.code, {
+        totalWords: 0,
+        presentCount: 0,
+        missingCount: 0,
+        missingWords: []
+    });
     return res.json({ 
         success: true, 
         message: 'All words have been cleared. You can now upload fresh new words.' 
@@ -302,6 +422,8 @@ app.post('/api/competitions/:code/upload-audio', requireCompetition, audioUpload
     const finalPath = `/audio/uploaded/${req.file.filename}`;
     console.log(`[Audio] Competition ${req.competition.code}: Uploaded ${req.file.filename} → ${finalPath}`);
     refreshAudioCache();
+    emitAudioCacheUpdated();
+    emitWordAudioAudit(req.competition.code, checkWordsAudio(readDefaultWordsList()));
     return res.json({
         success: true,
         filename: req.file.filename,
@@ -322,6 +444,8 @@ app.post('/api/competitions/:code/upload-audio-bulk', requireCompetition, audioU
     }));
     console.log(`[Audio] Competition ${req.competition.code}: Bulk uploaded ${uploaded.length} audio files.`);
     refreshAudioCache();
+    emitAudioCacheUpdated();
+    emitWordAudioAudit(req.competition.code, checkWordsAudio(readDefaultWordsList()));
     return res.json({ success: true, count: uploaded.length, files: uploaded });
 });
 
@@ -349,6 +473,8 @@ app.delete('/api/competitions/:code/audio-files/:filename', requireCompetition, 
         if (fs.existsSync(filePath)) {
             fs.unlinkSync(filePath);
             refreshAudioCache();
+            emitAudioCacheUpdated();
+            emitWordAudioAudit(req.competition.code, checkWordsAudio(readDefaultWordsList()));
             return res.json({ success: true });
         }
         return res.status(404).json({ success: false, error: 'File not found.' });
@@ -372,6 +498,8 @@ app.post('/api/competitions/:code/clear-uploaded-audio', requireCompetition, (re
             }
         }
         refreshAudioCache();
+        emitAudioCacheUpdated();
+        emitWordAudioAudit(req.competition.code, checkWordsAudio(readDefaultWordsList()));
         console.log(`[Audio] Competition ${req.competition.code}: Cleared ${deleted} uploaded audio files.`);
         return res.json({ success: true, deleted });
     } catch (e) {
@@ -482,6 +610,10 @@ function broadcastState(competition) {
 io.on('connection', (socket) => {
     let clientRole = 'generic';
     let competitionCode = null;
+
+    if (latestWordAudioAudit) {
+        socket.emit('word_audio_audit', latestWordAudioAudit);
+    }
 
     socket.on('register_role', ({ role, code }) => {
         clientRole = role || 'generic';
