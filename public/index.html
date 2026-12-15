@@ -723,12 +723,20 @@
                 <div class="card-header-bar">
                     <span class="card-tag tag-blue">STUDENT &amp; PARTICIPANT</span>
                 </div>
-                <div class="section-title" style="margin-bottom: 1.5rem;">
+                <div class="section-title" style="margin-bottom: 1rem;">
                     <span class="icon-glow" style="color: var(--theme-blue);">🔑</span> ENTER COMPETITION CODE
                 </div>
-                <div class="code-input-group">
+                <div class="code-input-group" style="margin-bottom: 0.75rem;">
                     <input type="text" id="joinCodeInput" class="code-input" placeholder="ABC123" maxlength="6" style="text-align: center;">
                     <button id="joinCompetitionBtn" class="btn-theme-blue">JOIN</button>
+                </div>
+                <div style="display: flex; gap: 0.5rem; align-items: center; justify-content: center;">
+                    <label for="joinRoleSelect" style="font-size: 0.78rem; color: #94a3b8; font-weight: 700;">OPEN AS:</label>
+                    <select id="joinRoleSelect" class="custom-input" style="padding: 0.45rem 0.75rem; font-size: 0.85rem; width: auto; flex: 1; max-width: 220px;">
+                        <option value="student" selected>Student Screen</option>
+                        <option value="control">Control Panel (Teacher)</option>
+                        <option value="display">Display / Projector</option>
+                    </select>
                 </div>
             </div>
 
@@ -918,8 +926,19 @@
     <!-- Toast Container -->
     <div class="toast-container" id="toastContainer"></div>
 
+    <script src="/socket.io/socket.io.js"></script>
     <script src="/js/audio.js"></script>
     <script>
+        try {
+            const hubSocket = io();
+            hubSocket.on('competitions_updated', (data) => {
+                if (data && Array.isArray(data.competitions)) {
+                    renderCompetitions(data.competitions);
+                }
+            });
+        } catch (e) {
+            console.warn('Socket live hub sync unavailable:', e);
+        }
         // Load active competitions
         async function loadCompetitions() {
             try {
@@ -960,6 +979,7 @@
                         <a href="/control/${c.code}" class="btn-comp-action btn-action-control" target="_blank">CONTROL</a>
                         <a href="/display/${c.code}" class="btn-comp-action btn-action-display" target="_blank">DISPLAY</a>
                         <a href="/student/${c.code}" class="btn-comp-action btn-action-student" target="_blank">STUDENT</a>
+                        <button type="button" class="btn-comp-action" onclick="copyShareLinks('${c.code}')" title="Copy links for other devices" style="background: rgba(148,163,184,0.15); border: 1px solid rgba(148,163,184,0.35); color: #e2e8f0; cursor: pointer;">COPY LINKS</button>
                     </div>
                 </div>
             `).join('');
@@ -990,19 +1010,32 @@
         });
 
         async function joinCompetition(code) {
+            const roleSelect = document.getElementById('joinRoleSelect');
+            const role = roleSelect ? roleSelect.value : 'student';
             try {
                 const res = await fetch(`/api/competitions/${code}`);
                 const data = await res.json();
                 if (data.success) {
-                    showToast(`Joining competition ${code}...`, 'success');
+                    showToast(`Joining competition ${code} (${role})...`, 'success');
                     setTimeout(() => {
-                        window.location.href = `/control/${code}`;
-                    }, 500);
+                        window.location.href = `/${role}/${code}`;
+                    }, 400);
                 } else {
                     showToast('Competition code not found', 'danger');
                 }
             } catch (e) {
                 showToast('Failed to join competition', 'danger');
+            }
+        }
+
+        async function copyShareLinks(code) {
+            const base = window.location.origin;
+            const text = `Competition Code: ${code}\nControl Panel: ${base}/control/${code}\nStudent Screen: ${base}/student/${code}\nDisplay Screen: ${base}/display/${code}`;
+            try {
+                await navigator.clipboard.writeText(text);
+                showToast(`Copied links for ${code}!`, 'success');
+            } catch (e) {
+                prompt('Copy these links for your 3 devices:', text);
             }
         }
 

@@ -314,6 +314,7 @@ app.post('/api/competitions', (req, res) => {
     }
     const result = competitionManager.createCompetition(rawCode);
     if (result.success) {
+        io.emit('competitions_updated', { competitions: competitionManager.listCompetitions() });
         res.json(result);
     } else {
         res.status(400).json(result);
@@ -332,6 +333,7 @@ app.delete('/api/competitions/:code', (req, res) => {
     if (result.success) {
         // Notify all clients in this competition
         io.to(`comp_${code}`).emit('competition_reset');
+        io.emit('competitions_updated', { competitions: competitionManager.listCompetitions() });
     }
     res.json(result);
 });
