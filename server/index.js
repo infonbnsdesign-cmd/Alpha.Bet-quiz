@@ -30,7 +30,6 @@ app.use(express.static(publicPath, {
 }));
 
 // --- AUDIO SERVING & LOOKUP (CACHED FOR SPEED) ---
-const externalAudioPath = path.resolve(__dirname, '../../Alpha.bet face 2/audio');
 const uploadedAudioPath = path.join(publicPath, 'audio/uploaded');
 fs.mkdirSync(uploadedAudioPath, { recursive: true });
 
@@ -48,12 +47,10 @@ function buildAudioCache() {
     const bankWordPath = path.join(publicPath, 'audio/bank/word');
 
     // Priority order (lowest to highest):
-    // 1. externalAudioPath (recursive)
-    // 2. public/audio/bank root files (non-recursive, excludes meaning/syllables/example)
-    // 3. public/audio/bank/word (word pronunciations)
-    // 4. public/audio/uploaded (highest priority)
+    // 1. public/audio/bank root files (non-recursive, excludes meaning/syllables/example)
+    // 2. public/audio/bank/word (word pronunciations)
+    // 3. public/audio/uploaded (highest priority)
     const scanTargets = [
-        { dir: externalAudioPath, recursive: true },
         { dir: bankPath, recursive: false },
         { dir: bankWordPath, recursive: true },
         { dir: uploadedAudioPath, recursive: true }
@@ -140,9 +137,6 @@ app.get('/audio/:filename', (req, res, next) => {
 });
 
 app.use('/audio/uploaded', express.static(uploadedAudioPath, { maxAge: '1d' }));
-if (fs.existsSync(externalAudioPath)) {
-    app.use('/audio', express.static(externalAudioPath, { maxAge: '1d' }));
-}
 
 // --- MULTER CONFIGS ---
 // Word bank Excel upload (memory)

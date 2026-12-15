@@ -337,6 +337,25 @@ document.getElementById('openSetupBtn').addEventListener('click', () => {
 // ============================================================
 // GRID MANAGEMENT
 // ============================================================
+function updateGridDimensions(boxCount) {
+    const grid = document.getElementById('classroomGrid');
+    if (!grid) return;
+
+    const count = Math.max(1, boxCount || grid.children.length || 20);
+    const isPortrait = window.innerWidth < window.innerHeight || window.innerWidth < 640;
+
+    let cols = isPortrait ? 4 : 5;
+    if (count !== 20) {
+        cols = isPortrait
+            ? Math.max(2, Math.min(4, Math.ceil(Math.sqrt(count))))
+            : Math.max(3, Math.min(6, Math.ceil(Math.sqrt(count * 1.25))));
+    }
+    const rows = Math.ceil(count / cols);
+
+    grid.style.setProperty('--grid-cols', String(cols));
+    grid.style.setProperty('--grid-rows', String(rows));
+}
+
 function fillGrid() {
     const grid = document.getElementById('classroomGrid');
     grid.innerHTML = '';
@@ -363,6 +382,7 @@ function fillGrid() {
         grid.appendChild(box);
     }
 
+    updateGridDimensions(20);
     updatePoolBadge();
 }
 
@@ -981,6 +1001,8 @@ document.addEventListener('touchend',   unlockAudio, { once: false });
         box.innerHTML = `<span class="box-number">${String(i + 1).padStart(2, '0')}</span>`;
         grid.appendChild(box);
     }
+    updateGridDimensions(20);
+    window.addEventListener('resize', () => updateGridDimensions());
     // Check initial grade memory
     updateGradeMemoryCard('all');
 })();
